@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { construir, TIPOS } from '../src/build.mjs';
 
 const [, , cmd = 'help', dirArg = '.', ...resto] = process.argv;
@@ -25,7 +26,8 @@ if (cmd === 'build') {
   const puerto = Number(resto[0] ?? process.env.PORT ?? 4321);
   build();
   let t;
-  const vigilar = (p) => fs.existsSync(p) && fs.watch(p, { recursive: true }, () => { clearTimeout(t); t = setTimeout(build, 150); });
+  const vigilar = (p) => fs.existsSync(p) && fs.watch(p, { recursive: true }, (_, f) => {
+    if (f && /^dist([\\/]|$)/.test(f)) return; clearTimeout(t); t = setTimeout(build, 150); });
   vigilar(dir);
   http
     .createServer((req, res) => {
@@ -36,8 +38,16 @@ if (cmd === 'build') {
       fs.createReadStream(f).pipe(res);
     })
     .listen(puerto, () => console.log(`http://localhost:${puerto}  (recarga el navegador tras cada cambio)`));
+} else if (cmd === 'init') {
+  const plantilla = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plantilla');
+  if (fs.existsSync(dir) && fs.readdirSync(dir).length) {
+    console.error(`error: ${dir} ya existe y no está vacía`);
+    process.exit(1);
+  }
+  fs.cpSync(plantilla, dir, { recursive: true });
+  console.log(`charla creada en ${path.relative(process.cwd(), dir) || dir}\n  proscenio dev ${path.relative(process.cwd(), dir) || '.'}`);
 } else if (cmd === 'tipos') {
   console.log(TIPOS.join('\n'));
 } else {
-  console.log('uso: proscenio build <carpeta> | proscenio dev <carpeta> [puerto] | proscenio tipos');
+  console.log('uso: proscenio init <carpeta> | proscenio dev <carpeta> [puerto] | proscenio build <carpeta> | proscenio tipos');
 }

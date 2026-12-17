@@ -176,6 +176,7 @@ document.addEventListener('keydown',e=>{if(e.key==='e'||e.key==='E'){document.bo
 const SCENES=CFG.escenas;
 const CODES=CFG.codigos;
 let sceneNow=[];const sa={ecg:0,cross:0,codes:0,molecules:0,docs:0,pills:0,cells:0,net:0};
+const SVI={};for(const k in CFG.motivos){const m=CFG.motivos[k],im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(m.svg);SVI[k]={im,m,p:[]};sa[k]=0}
 (function(){const c=$('fx'),x=c.getContext('2d');let W,H,off=0,t=0,cross=[],cod=[],cel=[],net=[],mol=[],dc=[],pl=[];
   const R=(a,b)=>a+Math.random()*(b-a);
   function rs(){W=c.width=view.clientWidth+40;H=c.height=view.clientHeight+40;
@@ -185,6 +186,7 @@ let sceneNow=[];const sa={ecg:0,cross:0,codes:0,molecules:0,docs:0,pills:0,cells
     mol=Array.from({length:7},()=>({x:R(0,W),y:R(0,H),r:R(26,48),a:R(0,6),w:R(-.003,.003),vx:R(-.25,.25),vy:R(-.2,.2)}));
     dc=Array.from({length:8},()=>({x:R(0,W),y:R(0,H),w2:R(84,130),a:R(-.25,.25),w:R(-.0008,.0008),v:R(.15,.4)}));
     pl=Array.from({length:11},()=>({x:R(0,W),y:R(0,H),l:R(28,50),a:R(0,6),w:R(-.006,.006),vx:R(-.3,.3),vy:R(-.25,.25)}));
+    for(const k in SVI){const m=SVI[k].m,v=m.velocidad;SVI[k].p=Array.from({length:m.cantidad},()=>({x:R(0,W),y:R(0,H),s:R(m.tamano[0],m.tamano[1]),a:R(0,6.28),w:m.rotar?R(-.004,.004)*v:0,vx:m.modo==='deriva'?R(-.35,.35)*v:0,vy:m.modo==='flotar'?-R(.2,.6)*v:m.modo==='caer'?R(.25,.7)*v:m.modo==='deriva'?R(-.3,.3)*v:0,f:R(0,6.28)}))}
     net=Array.from({length:34},()=>({x:R(0,W),y:R(0,H),vx:R(-.3,.3),vy:R(-.3,.3)}))}
   rs();new ResizeObserver(rs).observe(view);
   function beat(u){const g=(c,w,a)=>a*Math.exp(-Math.pow((u-c)/w,2));return g(.18,.035,.12)-g(.37,.012,.16)+g(.40,.011,1)-g(.43,.013,.28)+g(.68,.06,.22)}
@@ -220,6 +222,9 @@ let sceneNow=[];const sa={ecg:0,cross:0,codes:0,molecules:0,docs:0,pills:0,cells
     if(sa.net>.02){for(const n of net){n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>W)n.vx*=-1;if(n.y<0||n.y>H)n.vy*=-1}
       for(let a=0;a<net.length;a++)for(let b2=a+1;b2<net.length;b2++){const dx=net[a].x-net[b2].x,dy=net[a].y-net[b2].y,d=dx*dx+dy*dy;if(d<42000){x.strokeStyle=`rgba(47,224,207,${.5*sa.net*(1-d/42000)})`;x.lineWidth=2;x.beginPath();x.moveTo(net[a].x,net[a].y);x.lineTo(net[b2].x,net[b2].y);x.stroke()}}
       for(const n of net){x.fillStyle=`rgba(127,240,196,${.6*sa.net})`;x.beginPath();x.arc(n.x,n.y,5,0,7);x.fill()}}
+    for(const k in SVI){const o=SVI[k],m=o.m,al=sa[k];if(al<.02||!o.im.naturalWidth)continue;const ra=o.im.naturalHeight/o.im.naturalWidth;
+      for(const q of o.p){q.x+=q.vx;q.y+=q.vy;q.a+=q.w;const e=q.s;if(q.x<-e)q.x=W+e;if(q.x>W+e)q.x=-e;if(q.y<-e)q.y=H+e;if(q.y>H+e)q.y=-e;
+        x.save();x.globalAlpha=Math.min(1,m.opacidad*al*(m.modo==='fijo'?.55+.45*Math.sin(t*1.6+q.f):1));x.translate(q.x,q.y);x.rotate(q.a);x.drawImage(o.im,-q.s/2,-q.s*ra/2,q.s,q.s*ra);x.restore()}}
     requestAnimationFrame(f)})()})();
 
 addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)go(n)});

@@ -6,8 +6,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#000;overflow:hidden;font-family:Inter,"SF Pro Display",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--txt)}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;background:#000}
-#view{background:radial-gradient(1200px 700px at 85% -10%,var(--glow1),transparent 60%),radial-gradient(900px 600px at -10% 110%,var(--glow2),transparent 60%),linear-gradient(160deg,var(--bg),var(--bg2));position:relative;flex:1;min-height:0;overflow:hidden}
-#fx{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);z-index:0;pointer-events:none;filter:blur(3.5px);opacity:.5}
+#view{background:var(--bgimg,none) center/cover no-repeat,radial-gradient(1200px 700px at 85% -10%,var(--glow1),transparent 60%),radial-gradient(900px 600px at -10% 110%,var(--glow2),transparent 60%),linear-gradient(160deg,var(--bg),var(--bg2));position:relative;flex:1;min-height:0;overflow:hidden}
+#fx{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);z-index:0;pointer-events:none;filter:blur(var(--fxblur,3.5px));opacity:var(--fxop,.5)}
 #stage{position:absolute;left:50%;top:50%;z-index:1;width:1920px;height:1080px;transform-origin:center;
   overflow:hidden}
 .slide{position:absolute;inset:0;padding:96px 120px 90px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(24px) scale(.99);transition:opacity .55s,transform .55s,visibility .55s}

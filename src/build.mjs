@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { COMPONENTES, esDato, inline, titulo, markdown, svg } from './componentes.mjs';
 import { SIMBOLOS } from './iconos.mjs';
+import { TEMAS } from './temas.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const leer = (f) => fs.readFileSync(path.join(AQUI, 'runtime', f), 'utf8');
@@ -19,20 +20,120 @@ const TEMA = {
   ok: '#6be28f',
   error: '#ff7a90',
   texto: '#f7f9ff',
+  suave: '#b4ccd0',
   fuente: 'Inter',
   fuentes_url: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
 };
-const BASE = { acento: '#2fe0cf', aviso: '#ffb92e', ok: '#6be28f', error: '#ff7a90' };
+const BASE = {
+  fondo: '#041216', fondo2: '#08242c', acento: '#2fe0cf', acento2: '#7ff0c4', acento3: '#c4f8da',
+  aviso: '#ffb92e', ok: '#6be28f', error: '#ff7a90', texto: '#f7f9ff', suave: '#b4ccd0',
+};
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',');
 
 function recolorear(texto, tema) {
-  let t = texto;
+  const mapa = new Map();
   for (const k of Object.keys(BASE)) {
-    if (tema[k].toLowerCase() === BASE[k]) continue;
-    t = t.replaceAll(BASE[k], tema[k]).replaceAll(rgb(BASE[k]), rgb(tema[k]));
+    const nuevo = String(tema[k] ?? BASE[k]);
+    if (nuevo.toLowerCase() === BASE[k]) continue;
+    mapa.set(BASE[k], nuevo);
+    if (/^#[0-9a-f]{6}$/i.test(nuevo)) mapa.set(rgb(BASE[k]), rgb(nuevo));
   }
-  return t;
+  if (!mapa.size) return texto;
+  const re = new RegExp([...mapa.keys()].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+  return texto.replace(re, (m) => mapa.get(m.toLowerCase()));
+}
+
+const ALIAS = { cyan: 'acento', amb: 'aviso', bad: 'error', c: 'acento', a: 'aviso', o: 'ok', b: 'error' };
+
+function paleta(tema) {
+  const p = { acento: tema.acento, acento2: tema.acento2, acento3: tema.acento3, aviso: tema.aviso, ok: tema.ok, error: tema.error };
+  for (const [n, v] of Object.entries(tema.colores ?? {})) if (/^[\w-]+$/.test(n) && HEX.test(String(v))) p[n] = v;
+  return p;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function resolverColor(tema, v, ctx) {
+  const p = paleta(tema);
+  const k = p[v] ? v : ALIAS[v];
+  if (p[k]) return p[k];
+  if (HEX.test(String(v))) return v;
+  throw new Error(`${ctx}: color desconocido "${v}" (usa un nombre de la paleta: ${Object.keys(p).join(', ')}, o un hex #rrggbb)`);
+}
+
+function coloresPropios(tema) {
+  const p = paleta(tema);
+  const cls = Object.entries(p).map(([n, v]) => {
+    const c = rgb(v);
+    const base = `.marca-${n}{background:linear-gradient(transparent 58%,${v}66 58%);padding:0 .1em;border-radius:.15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}`
+      + `.fondo-${n}{background:${v}30;padding:.02em .25em;border-radius:.28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}`;
+    return base + `.${n}{color:${v}}.pill.${n}{border-color:${v}aa;color:${v};background:${v}14}`
+      + `.ib.${n}{color:${v};background:linear-gradient(145deg,${v}33,${v}0d);border-color:${v}88;box-shadow:inset 0 0 0 1.5px ${v}77,0 12px 30px #0006,0 0 40px ${v}22}`
+      + `.card.tone-${n},.node.tone-${n}{border-color:${v}aa;background:rgba(${c},.08)}`;
+  });
+  const alias = Object.entries(ALIAS).filter(([a]) => a.length > 1).map(([a, n]) => {
+    const v = p[n];
+    return `.marca-${a}{background:linear-gradient(transparent 58%,${v}66 58%);padding:0 .1em;border-radius:.15em}.fondo-${a}{background:${v}30;padding:.02em .25em;border-radius:.28em}`;
+  });
+  return [...cls, ...alias].join('\n');
+}
+
+const MOTIVOS = path.join(AQUI, 'motivos');
+const ESCENAS_INTEGRADAS = ['ecg', 'cross', 'codes', 'molecules', 'docs', 'pills', 'cells', 'net'];
+const MODOS = ['flotar', 'caer', 'deriva', 'fijo'];
+
+function leerSvg(dir, deck, o, tema, ctx) {
+  let t;
+  if (o.motivo) {
+    const f = path.join(MOTIVOS, `${o.motivo}.svg`);
+    if (!fs.existsSync(f)) {
+      const lista = fs.readdirSync(MOTIVOS).map((x) => x.replace('.svg', '')).join(', ');
+      throw new Error(`${ctx}: motivo "${o.motivo}" desconocido (motivos: ${lista})`);
+    }
+    t = fs.readFileSync(f, 'utf8');
+  } else if (o.archivo) {
+    const f = path.join(dir, o.archivo);
+    if (!fs.existsSync(f)) throw new Error(`${ctx}: no existe ${o.archivo}`);
+    t = fs.readFileSync(f, 'utf8');
+  } else throw new Error(`${ctx}: hace falta "motivo" o "archivo"`);
+  const hex = resolverColor(tema, o.color ?? 'acento', ctx);
+  if (o.forzar) t = t.replace(/(fill|stroke)="(?!none)[^"]*"/g, `$1="${hex}"`);
+  t = t.replaceAll('currentColor', hex);
+  return t.replace(/<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"');
+}
+
+const dataSvg = (t) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(t).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29')}`;
+
+function motivosFondo(dir, deck, tema) {
+  const out = {};
+  for (const [n, o] of Object.entries(deck.fondos ?? {})) {
+    const ctx = `deck.yml fondos.${n}`;
+    if (ESCENAS_INTEGRADAS.includes(n)) throw new Error(`${ctx}: el nombre choca con una escena integrada`);
+    const modo = o.modo ?? 'flotar';
+    if (!MODOS.includes(modo)) throw new Error(`${ctx}: modo "${modo}" desconocido (${MODOS.join(', ')})`);
+    out[n] = {
+      svg: leerSvg(dir, deck, o, tema, ctx),
+      modo,
+      cantidad: Number(o.cantidad ?? 14),
+      tamano: o.tamano ?? [40, 110],
+      opacidad: Number(o.opacidad ?? 0.3),
+      velocidad: Number(o.velocidad ?? 1),
+      rotar: o.rotar !== false,
+    };
+  }
+  return out;
+}
+
+function imagenFondo(spec, dir, deck, tema, ctx) {
+  const o = typeof spec === 'string' ? { archivo: spec } : spec;
+  const esSvg = o.motivo || /\.svg$/i.test(o.archivo ?? '');
+  const url = esSvg ? dataSvg(leerSvg(dir, deck, o, tema, ctx)) : o.archivo;
+  if (!url) throw new Error(`${ctx}: imagen_fondo necesita "archivo" o "motivo"`);
+  const repetir = o.repetir ? 'repeat' : 'no-repeat';
+  const tam = o.tamano ?? o.ajuste ?? 'cover';
+  const estilo = `background-image:url('${String(url).replace(/'/g, '%27')}');opacity:${Number(o.opacidad ?? 0.35)};background-size:${tam};background-position:${o.posicion ?? 'center'};background-repeat:${repetir}`;
+  return `<div class="bgimg" style="${estilo}"></div>`;
 }
 
 function frontMatter(src) {
@@ -96,7 +197,17 @@ const DATOS_FM = {
   video: (fm) => COMPONENTES.video(fm.video ?? { src: fm.src, poster: fm.poster }),
 };
 
-export const TIPOS = ['portada', 'seccion', 'contenido', 'columnas', 'tarjetas', 'kpis', 'comparar', 'barras', 'flujo', 'imagen', 'video', 'cita', 'cierre'];
+export const TIPOS = ['portada', 'seccion', 'contenido', 'columnas', 'tarjetas', 'kpis', 'comparar', 'barras', 'flujo', 'dividido', 'imagen', 'video', 'cita', 'cierre'];
+
+let CTX = null;
+
+function lado(l, ctx) {
+  if (!l) throw new Error(`${ctx}: el tipo "dividido" necesita "lado_a" y "lado_b"`);
+  if (l.componente === 'texto') return `<div class="card prosa">${markdown(l.texto)}</div>`;
+  const f = COMPONENTES[l.componente];
+  if (!f) throw new Error(`${ctx}: componente "${l.componente}" desconocido en un lado de "dividido"`);
+  return f(l.items ?? l.datos ?? l, l);
+}
 
 function slide(fm, cuerpo, deck, ctx) {
   const tipo = fm.tipo ?? 'contenido';
@@ -121,14 +232,18 @@ function slide(fm, cuerpo, deck, ctx) {
     html = `<div class="col grow center quote">${kicker}<blockquote>${inline(fm.cita)}</blockquote>${fm.autor ? `<p class="mut">${inline(fm.autor)}</p>` : ''}${extra}</div>`;
   } else if (tipo === 'video') {
     html = `${h2 ? kicker + h2 : ''}${centro(DATOS_FM.video(fm) + extra)}`;
+  } else if (tipo === 'dividido') {
+    const [pa, pb] = fm.proporcion ?? [1, 1];
+    html = `${kicker}${h2}${centro(`<div class="split"><div class="lado" style="flex:${pa} 1 0">${lado(fm.lado_a, ctx)}</div><div class="lado" style="flex:${pb} 1 0">${lado(fm.lado_b, ctx)}</div></div>${extra}`)}`;
   } else if (tipo === 'columnas' || tipo === 'contenido') {
     html = `${kicker}${h2}${centro(extra)}`;
   } else {
     if (!fm.items && !['imagen'].includes(tipo)) throw new Error(`${ctx}: el tipo "${tipo}" necesita "items"`);
     html = `${kicker}${h2}${centro(DATOS_FM[tipo](fm) + extra)}`;
   }
+  const fondoSlide = fm.imagen_fondo ? imagenFondo(fm.imagen_fondo, CTX.dir, deck, CTX.tema, ctx) : '';
   const clases = ['slide', `t-${tipo}`, fm.alinear === 'arriba' ? 'top' : ''].filter(Boolean).join(' ');
-  return `<section class="${clases}">${html}</section>`;
+  return `<section class="${clases}">${fondoSlide}${html}</section>`;
 }
 
 const plano = (s) => String(s ?? '').replace(/\[([^\]]+)\]\{[^}]*\}/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
@@ -174,7 +289,16 @@ const ts = (s, sep) => {
 
 export function construir(dir, salida = path.join(dir, 'dist')) {
   const { deck, slides } = cargarDeck(dir);
-  const tema = { ...TEMA, ...(deck.tema ?? {}) };
+  for (const e of deck.fondo?.por_defecto ?? []) if (!ESCENAS_INTEGRADAS.includes(e) && !(e in (deck.fondos ?? {}))) throw new Error(`deck.yml: fondo.por_defecto usa la escena desconocida "${e}"`);
+  const nombreTema = deck.tema?.preset ?? 'oceano';
+  if (!TEMAS[nombreTema]) throw new Error(`deck.yml: tema.preset "${nombreTema}" desconocido (${Object.keys(TEMAS).join(', ')})`);
+  const tema = { ...TEMA, ...TEMAS[nombreTema], ...(deck.tema ?? {}) };
+  CTX = { dir, tema };
+  const motivos = motivosFondo(dir, deck, tema);
+  const conocidas = new Set([...ESCENAS_INTEGRADAS, ...Object.keys(motivos)]);
+  for (const s of slides) {
+    for (const e of s.fm.fondo ?? []) if (!conocidas.has(e)) throw new Error(`${s.n}: escena de fondo "${e}" desconocida (${[...conocidas].join(', ')})`);
+  }
   const secciones = slides.map((s) => slide(s.fm, s.cuerpo, deck, s.n));
   const plan = slides.map((s) => [Number(s.fm.minutos ?? deck.minutos_por_defecto ?? 1), plano(s.fm.nombre ?? s.fm.kicker ?? s.fm.titulo ?? s.n)]);
   const guion = slides.map((s, k) => ({ titulo: plan[k][1], minutos: plan[k][0], texto: String(s.fm.notas ?? '').trim() }));
@@ -183,12 +307,17 @@ export function construir(dir, salida = path.join(dir, 'dist')) {
     notas: guion,
     canal: deck.canal ?? `proscenio-${plano(deck.titulo).toLowerCase().replace(/\W+/g, '-')}`,
     codigos: deck.fondo?.palabras ?? ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    motivos,
     escenas: slides.map((s) => s.fm.fondo ?? deck.fondo?.por_defecto ?? ['cross']),
   };
-  const vars = `:root{--bg:${tema.fondo};--bg2:${tema.fondo2};--cyan:${tema.acento};--ind:${tema.acento2};--vio:${tema.acento3};--amb:${tema.aviso};--ok:${tema.ok};--bad:${tema.error};--txt:${tema.texto};--glow1:${tema.acento}33;--glow2:${tema.acento2}2a}
+  const fd = deck.fondo ?? {};
+  const fondoVars = (fd.imagen ? `;--bgimg:url("${String(fd.imagen).replace(/["\\]/g, '')}")` : '')
+    + (fd.opacidad != null ? `;--fxop:${Number(fd.opacidad)}` : '')
+    + (fd.desenfoque != null ? `;--fxblur:${Number(fd.desenfoque)}px` : '');
+  const vars = `:root{--bg:${tema.fondo};--bg2:${tema.fondo2};--cyan:${tema.acento};--ind:${tema.acento2};--vio:${tema.acento3};--amb:${tema.aviso};--ok:${tema.ok};--bad:${tema.error};--txt:${tema.texto};--mut:${tema.suave};--glow1:${tema.acento}33;--glow2:${tema.acento2}2a${fondoVars}}
 html,body{font-family:"${tema.fuente}","SF Pro Display",system-ui,-apple-system,"Segoe UI",sans-serif}`;
   let css = leer('style.css') + '\n' + leer('componentes.css') + '\n' + leer('extra.css');
-  css = recolorear(css, tema);
+  css = recolorear(css, tema) + '\n' + coloresPropios(tema);
   const js = recolorear(leer('runtime.js'), tema);
   const fuentes = tema.fuentes_url ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(tema.fuentes_url)}">` : '';
   const html = leer('plantilla.html')

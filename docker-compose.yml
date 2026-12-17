@@ -1,0 +1,11 @@
+services:
+  proscenio:
+    build: .
+    image: proscenio
+    ports:
+      - "${PORT:-4321}:${PORT:-4321}"
+    environment:
+      PORT: "${PORT:-4321}"
+    volumes:
+      - "${DECK:-./example}:/deck"
+    command: ["dev", "/deck"]

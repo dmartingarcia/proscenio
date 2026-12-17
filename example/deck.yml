@@ -1,11 +1,39 @@
-titulo: Mi presentación con proscenio
-pie: Mi presentación · proscenio
+titulo: Atlas · Clasificación automática de incidencias
+pie: Atlas · Trabajo Fin de Grado (ejemplo de proscenio)
 idioma: es
 logo: assets/logo.svg
 favicon: assets/logo.svg
+minutos_por_defecto: 1
+
 tema:
-  acento: "#2fe0cf"
-  aviso: "#ffb92e"
+  preset: oceano
+  colores:
+    coral: "#ff7a59"
+    lila: "#b69cff"
+
 fondo:
-  por_defecto: [cross]
-  palabras: [markdown, yaml, tipos, pasos, notas]
+  por_defecto: [hexagonos, cross]
+  palabras: [ACCESO, FACTURACIÓN, RED, HARDWARE, SEGURIDAD, P1, P2, VPN]
+
+fondos:
+  hexagonos:
+    motivo: hexagono
+    color: acento
+    modo: deriva
+    cantidad: 12
+    tamano: [50, 120]
+    opacidad: 0.22
+  chispas:
+    motivo: estrella
+    color: aviso
+    modo: fijo
+    cantidad: 22
+    tamano: [14, 36]
+    opacidad: 0.5
+  tickets:
+    archivo: assets/fondos/ticket.svg
+    color: lila
+    modo: flotar
+    cantidad: 9
+    tamano: [70, 120]
+    opacidad: 0.28

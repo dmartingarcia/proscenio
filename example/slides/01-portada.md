@@ -1,16 +1,17 @@
 ---
 tipo: portada
-kicker: Demostración · proscenio
-titulo: Presentaciones **sin tocar HTML**
-subtitulo: Escribe markdown y YAML; obtén una exposición con consola de presentador.
+kicker: Atlas · Trabajo Fin de Grado · Ingeniería Informática
+titulo: Sistema de **clasificación automática** de incidencias de soporte
+subtitulo: De un correo en texto libre a una categoría y una prioridad, revisables por una persona.
 izquierda: |
-  **Tu nombre**
+  **Ana Ejemplo Pérez**
 
-  Tu cargo o centro
+  Tutores: Prof. Luis Modelo · Prof. Marta Datos
 derecha: |
-  Ciudad · Diciembre 2026
+  Escuela Politécnica
+  Madrid · Diciembre 2026
 minutos: 1
-fondo: [ecg, docs]
+fondo: [tickets, hexagonos]
 notas: |
-  Presentarse y explicar de qué va esto.
+  Buenos días. Presento Atlas, un sistema que clasifica incidencias de soporte. Agradezco a mis tutores su acompañamiento.
 ---

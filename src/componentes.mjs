@@ -3,15 +3,19 @@ import { ICONOS } from './iconos.mjs';
 
 const md = new MarkdownIt({ html: true, breaks: false });
 const COLORES = { c: '', a: 'a', o: 'o', b: 'b' };
+const colorDe = (c) => (c in COLORES ? COLORES[c] : /^[\w-]+$/.test(String(c ?? '')) ? c : '');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const svg = (n, extra = '') => `<svg class="ic ${extra}"><use href="#i-${n}"/></svg>`;
 
-const marcas = (s) =>
+const aplicarMarcas = (s) =>
   s
-    .replace(/\[([^\]]+)\]\{\.(amb|grad|ok|bad|mut)\}/g, '<span class="$2">$1</span>')
+    .replace(/\[([^\]]+)\]\{((?:\.[\w-]+\s*)+)\}/g, (m, t, c) => `<span class="${c.replace(/\./g, ' ').trim().replace(/\s+/g, ' ')}">${t}</span>`)
+    .replace(/\[([^\]]+)\]\{(#[0-9a-fA-F]{6})\}/g, '<span style="color:$2">$1</span>')
     .replace(/ -> /g, ` ${svg('arrow', 'ar')} `)
     .replace(/:([a-z0-9-]+):/g, (m, n) => (ICONOS[n] ? svg(n) : m));
+
+const marcas = (s) => s.split(/(<code[^>]*>[\s\S]*?<\/code>)/).map((t, k) => (k % 2 ? t : aplicarMarcas(t))).join('');
 
 export const inline = (s) => (s == null ? '' : marcas(md.renderInline(String(s))));
 export const bloque = (s) => (s == null ? '' : marcas(md.render(String(s))));
@@ -19,7 +23,7 @@ export const titulo = (s) => inline(s).replace(/<strong>(.*?)<\/strong>/g, '<spa
 
 const paso = (it, attrs) => (it.paso || attrs.pasos ? ' step' : '');
 const icono = (it, sm = '') =>
-  it.icono ? `<div class="ib ${COLORES[it.color] ?? ''} ${sm}">${svg(it.icono)}</div>` : '';
+  it.icono ? `<div class="ib ${colorDe(it.color)} ${sm}">${svg(it.icono)}</div>` : '';
 const lista = (xs) => (xs?.length ? `<ul class="bl">${xs.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>` : '');
 const lis = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
@@ -39,7 +43,7 @@ export const COMPONENTES = {
     return `<div class="row kpis">${items
       .map(
         (it) =>
-          `<div class="card kpi${paso(it, a)}"><div class="big grad">${esc(it.valor)}</div><div class="lab">${inline(it.etiqueta)}</div>${
+          `<div class="card kpi${paso(it, a)}"><div class="big ${it.color ? colorDe(it.color) + ' solid' : 'grad'}">${esc(it.valor)}</div><div class="lab">${inline(it.etiqueta)}</div>${
             it.nota ? `<div class="mut nota">${inline(it.nota)}</div>` : ''
           }</div>`,
       )
@@ -60,7 +64,7 @@ export const COMPONENTES = {
     return `<div class="flow${a.pasos ? ' step' : ''}">${items
       .map(
         (it, k) =>
-          `${k ? `<div class="arrow">${svg('arrow')}</div>` : ''}<div class="node">${icono(it)}<b>${inline(it.titulo)}</b>${
+          `${k ? `<div class="arrow">${it.enlace ? `<small>${inline(it.enlace)}</small>` : ''}${svg('arrow')}</div>` : ''}<div class="node ${it.color ? 'tone-' + it.color : ''}">${icono(it)}<b>${inline(it.titulo)}</b>${
             it.texto ? `<span>${inline(it.texto)}</span>` : ''
           }</div>`,
       )

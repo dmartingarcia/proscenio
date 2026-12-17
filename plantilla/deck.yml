@@ -1,0 +1,23 @@
+titulo: Mi charla
+pie: Mi charla
+idioma: es
+logo: assets/logo.svg
+favicon: assets/logo.svg
+minutos_por_defecto: 1
+
+tema:
+  preset: oceano
+  colores:
+    coral: "#ff7a59"
+
+fondo:
+  por_defecto: [hexagonos]
+
+fondos:
+  hexagonos:
+    motivo: hexagono
+    color: acento
+    modo: deriva
+    cantidad: 12
+    tamano: [50, 120]
+    opacidad: 0.22
