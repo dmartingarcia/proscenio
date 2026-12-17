@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="{{idioma}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{noindex}}
+{{favicon}}
+<title>{{titulo}}</title>
+{{fuentes}}
+<style>
+{{css}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{{simbolos}}</svg>
+<div id="app">
+<div id="view">
+<canvas id="fx"></canvas>
+<div id="pres-hint">Consola del presentador</div>
+<div id="stage">
+{{slides}}
+<div class="foot"><span>{{pie}}</span><span id="num"></span></div>
+</div>
+</div>
+<div id="timeline">
+  <div id="barwrap"><div id="bar"></div></div>
+  <div id="tl-top"><span id="tl-info"></span><span style="display:flex;align-items:center"><span id="ctl"><select id="vsel" title="Voz"></select><button id="bpub" title="Abrir la vista del público"><svg class="ic"><use href="#i-tv"/></svg>Público</button><button id="bfs" title="F · también doble clic"><svg class="ic"><use href="#i-max"/></svg>Pantalla completa</button><button id="bvoz" title="V"><svg class="ic"><use href="#i-vol"/></svg>Voz</button><button id="bsub" class="on" title="C">CC</button></span><span><b id="clock">00:00</b> / <span id="total"></span> · <span id="pace"></span></span></span></div>
+  <div id="segs"><div id="head"></div></div>
+</div>
+<button id="fsb" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="ic"><use href="#i-max"/></svg></button>
+<div id="mini"><div id="mini-t"></div><div id="mini-s"></div></div>
+<div id="notes"><div class="in"><div class="cur"><span class="h">Notas · diapositiva <span id="nn"></span></span><div id="ntxt"></div></div><div class="nx"><span class="h">Siguiente</span><div id="nnext"></div></div></div></div>
+</div>
+<div id="sub"></div>
+<div id="help"><div>
+<kbd>E</kbd>modo editor (en la vista del público: muestra reloj, notas y voz)<br><kbd>→ / Espacio</kbd>siguiente (revela pasos)<br><kbd>←</kbd>anterior<br><kbd>N</kbd>notas del orador<br><kbd>T</kbd>mostrar/ocultar línea de tiempo<br><kbd>S</kbd>pausar/reanudar reloj<br><kbd>R</kbd>reiniciar reloj<br><kbd>V</kbd>voz en off<br><kbd>C</kbd>subtítulos<br><kbd>P</kbd>play/pausa vídeo<br><kbd>F</kbd>pantalla completa<br><kbd>1-9, Inicio, Fin</kbd>saltar<br>Consola del presentador: añade <b>?presentador</b> a la URL (se sincroniza con la vista del público)
+</div></div>
+<script>window.__DECK__={{cfg}};</script>
+<script>
+{{js}}
+</script>
+</body>
+</html>

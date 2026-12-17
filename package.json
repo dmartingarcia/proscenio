@@ -1,0 +1,10 @@
+{
+  "name": "proscenio",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Presentaciones en HTML a partir de markdown y YAML",
+  "bin": { "proscenio": "bin/proscenio.mjs" },
+  "scripts": { "test": "node --test test/*.test.mjs",
+    "build": "node bin/proscenio.mjs build example", "dev": "node bin/proscenio.mjs dev example" },
+  "dependencies": { "markdown-it": "^14.1.0", "yaml": "^2.6.0" }
+}

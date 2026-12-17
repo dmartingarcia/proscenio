@@ -1,0 +1,11 @@
+titulo: Mi presentación con proscenio
+pie: Mi presentación · proscenio
+idioma: es
+logo: assets/logo.svg
+favicon: assets/logo.svg
+tema:
+  acento: "#2fe0cf"
+  aviso: "#ffb92e"
+fondo:
+  por_defecto: [cross]
+  palabras: [markdown, yaml, tipos, pasos, notas]
