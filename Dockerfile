@@ -7,7 +7,7 @@ FROM base AS navegador
 # Redes con inspección TLS (proxy de empresa): el certificado llega como secreto de build.
 RUN --mount=type=secret,id=npm_ca \
     cp /etc/ssl/certs/ca-certificates.crt /tmp/ca.orig \
-    && cat /run/secrets/npm_ca >> /etc/ssl/certs/ca-certificates.crt \
+    && if [ -f /run/secrets/npm_ca ]; then cat /run/secrets/npm_ca >> /etc/ssl/certs/ca-certificates.crt; fi \
     && apk add --no-cache chromium font-inter font-noto \
     && NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca npm ci \
     && cp /tmp/ca.orig /etc/ssl/certs/ca-certificates.crt && rm /tmp/ca.orig
