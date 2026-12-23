@@ -2,6 +2,7 @@ services:
   proscenio:
     build:
       context: .
+      target: app
       secrets:
         - npm_ca
     image: proscenio
@@ -12,6 +13,17 @@ services:
     volumes:
       - "${DECK:-./example}:/deck"
     command: ["dev", "/deck"]
+
+  pdf:
+    profiles: ["pdf"]
+    build:
+      context: .
+      target: navegador
+      secrets:
+        - npm_ca
+    image: proscenio-navegador
+    volumes:
+      - "${DECK:-./example}:/deck"
 
 secrets:
   npm_ca:

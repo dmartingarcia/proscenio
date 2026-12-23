@@ -62,10 +62,28 @@ function resetBars(s){s.querySelectorAll('.br .f').forEach(f=>f.style.width='0')
 const gt=k=>(GUION[k]&&GUION[k].texto)||'';
 function updNotes(){$('nn').textContent=(i+1)+' / '+slides.length+' · '+PLAN[i][1];$('ntxt').innerHTML='<b>'+fmt(PLAN[i][0]*60).slice(1)+'</b>\n'+gt(i);
   $('nnext').innerHTML=i<slides.length-1?`<b>${i+2} · ${PLAN[i+1][1]}</b><br>${gt(i+1)}`:'— fin —'}
+/* tema propio de una diapositiva: cambia las variables mientras está en pantalla */
+let puestas=[];
+function aplicarTema(n){puestas.forEach(k=>view.style.removeProperty(k));const t=CFG.temas[n];puestas=t?Object.keys(t):[];puestas.forEach(k=>view.style.setProperty(k,t[k]))}
+/* auto-ajuste: si el contenido no cabe, se reduce hasta que entre */
+function ajustar(){
+  document.body.classList.add('midiendo');
+  slides.forEach((s,k)=>{
+    const c=s.querySelector(':scope>.grow');if(!c||s.dataset.ajustar==='no')return;
+    const hijos=[...c.children],alinea=c.style.justifyContent;
+    hijos.forEach(h=>h.style.zoom='');c.style.justifyContent='flex-start';
+    let z=1;while(z>.5&&(c.scrollHeight>c.clientHeight+4||c.scrollWidth>c.clientWidth+4)){z-=.04;hijos.forEach(h=>h.style.zoom=z.toFixed(2))}
+    c.style.justifyContent=alinea;s.dataset.zoom=z<.999?z.toFixed(2):'';
+    if(s.dataset.zoom)console.warn('diapositiva '+(k+1)+': contenido reducido al '+Math.round(z*100)+' % para que quepa')});
+  document.body.classList.remove('midiendo')}
+addEventListener('load',ajustar);
+if(document.fonts)document.fonts.ready.then(ajustar);
+document.querySelectorAll('.slide video').forEach(v=>v.addEventListener('loadedmetadata',ajustar));
 function go(n,keep){
   n=Math.max(0,Math.min(slides.length-1,n));
   slides.forEach((s,k)=>{s.classList.toggle('on',k===n);s.classList.toggle('past',k<n)});
   const s=slides[n];
+  aplicarTema(n);
   if(i!==n){resetBars(slides[i]);slides[i].querySelectorAll('video').forEach(v=>v.pause())}
   if(i!==n){spent[i]+=Math.max(0,elapsed-slideE0);visited[i]=true}
   i=n;

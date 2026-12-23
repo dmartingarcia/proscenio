@@ -26,7 +26,8 @@ The **proscenium** is the strip of stage in front of the curtain, the closest to
 - **Layouts without CSS.** Put cards, numbers, charts and pictures on a [grid](#the-grid), and reveal them step by step.
 - **Your look.** Five colour presets, your own named colours, animated backgrounds made from your SVGs.
 - **Made for speaking.** Presenter console, elastic clock, speaker notes, subtitles and voice-over.
-- **Static output.** One `dist/` folder for any web host.
+- **Static output.** One `dist/` folder for any web host, or a PDF.
+- **Checkable.** One command opens your deck in a browser and reports what is broken.
 
 > **Language:** configuration keys (`titulo`, `bloques`…), presenter UI and error messages are in **Spanish**. Your content can be in any language, and every key is explained in English in the [configuration reference](docs/CONFIGURATION.md). There is a short [glossary](#glossary) below.
 
@@ -116,9 +117,28 @@ Mix any component, span columns and rows, and animate each block:
 - { valor: "38 %", etiqueta: fewer errors, animacion: zoom }
 ```
 
+## Charts, free position and per-slide themes
+
+<p align="center">
+  <img src="docs/galeria/graficas.jpg" alt="Line and donut charts side by side" width="49%">
+  <img src="docs/galeria/libre.jpg" alt="Blocks placed freely, with a nested grid" width="49%">
+</p>
+
+```yaml
+- tipo: lineas
+  etiquetas: [Q1, Q2, Q3, Q4]
+  series:
+    - { nombre: Access, valores: [21, 24, 26, 29] }
+- { tipo: tarta, centro: 48k, items: [{ etiqueta: Access, valor: 9200 }, { etiqueta: Billing, valor: 7100 }] }
+- { texto: Anywhere, x: 40, y: 35, w: 20 }               # percent of the grid
+- { columnas: 2, bloques: [{ icono: cpu }, { icono: db }] }   # a grid inside a grid
+```
+
+Add `tema: atardecer` to a slide to change its colours. Content that does not fit is shrunk until it does.
+
 ## Ready-made slides
 
-For common layouts, pick a `tipo` and give it data: `portada`, `seccion`, `contenido`, `columnas`, `tarjetas`, `kpis`, `comparar`, `barras`, `flujo`, `dividido`, `imagen`, `video`, `cita`, `cierre`. [Each one with an example →](docs/CONFIGURATION.md#slide-types)
+For common layouts, pick a `tipo` and give it data: `portada`, `seccion`, `contenido`, `columnas`, `tarjetas`, `kpis`, `comparar`, `barras`, `lineas`, `tarta`, `flujo`, `dividido`, `imagen`, `video`, `cita`, `cierre`. [Each one with an example →](docs/CONFIGURATION.md#slide-types)
 
 <p align="center">
   <img src="docs/galeria/kpis.jpg" width="32%" alt="Big numbers">
@@ -129,7 +149,7 @@ For common layouts, pick a `tipo` and give it data: `portada`, `seccion`, `conte
   <img src="docs/galeria/imagen.jpg" width="32%" alt="Screenshot slide">
 </p>
 
-A complete 22-slide talk lives in [example/](example/).
+A complete 24-slide talk lives in [example/](example/).
 
 ## Colours and backgrounds
 
@@ -183,6 +203,18 @@ Upload `my-talk/dist/` to any static host. Alongside `index.html` you get the sc
 
 > ⚠️ Speaker notes are included in the published files. Do not put anything private in `notas`.
 
+## PDF and checks
+
+```bash
+make pdf        DECK=../my-talk    # ../my-talk/dist/deck.pdf
+make check-deck DECK=../my-talk    # walks through the deck in a real browser
+make check                         # the whole suite, including a stress test
+```
+
+With Node and Chrome: `node bin/proscenio.mjs pdf|check ../my-talk`, or `npm run check`.
+
+`check` fails on broken images, JavaScript errors, content that does not fit, broken steps and presenter sync, so it can guard a talk in CI. [Details →](docs/CONFIGURATION.md#export-and-check)
+
 ## Docker
 
 | Command | Does |
@@ -191,7 +223,9 @@ Upload `my-talk/dist/` to any static host. Alongside `index.html` you get the sc
 | `make catalogo` | serve the catalog |
 | `make nueva DECK=…` | scaffold a deck |
 | `make build-deck DECK=…` | static build |
-| `make test` | run the tests in the container |
+| `make pdf DECK=…` | export to PDF |
+| `make check` · `check-deck DECK=…` | browser checks |
+| `make test` | unit tests in the container |
 | `make logs` · `down` · `clean` | logs · stop · remove container, image and `dist/` |
 
 The deck folder is mounted as a volume, so you edit on your machine.
@@ -219,11 +253,12 @@ The deck folder is mounted as a volume, so you edit on your machine.
 ## Contributing
 
 ```bash
-npm test           # builds the example, template, catalog and documentation snippets
+npm test           # unit tests: build output and every documentation snippet
+npm run check      # browser tests: every deck, the stress deck (test/estres.yml) and PDF
 make capturas      # regenerates screenshots (needs Chrome)
 ```
 
-Known limits: Spanish-only keys and UI, Spanish number format in animated counters, Spanish voices for voice-over, no PDF export, and the grid does not shrink overflowing content. Issues and pull requests are welcome.
+Known limits: Spanish-only keys and UI, Spanish number format in animated counters, Spanish voices for voice-over, PDF pages are images, and per-slide themes do not recolour animated particles. Issues and pull requests are welcome.
 
 ## Origin
 

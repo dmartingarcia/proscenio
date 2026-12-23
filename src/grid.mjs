@@ -4,14 +4,16 @@ import { ICONOS } from './iconos.mjs';
 export const ENTRADAS = ['subir', 'zoom', 'izquierda', 'derecha', 'aparecer'];
 export const MOVIMIENTOS = ['flotar', 'girar', 'latir'];
 const ALINEAR = { izquierda: 'left', centro: 'center', derecha: 'right' };
-const CON_ITEMS = ['tarjetas', 'kpis', 'barras', 'flujo', 'comparar', 'chips', 'enlaces'];
-const BLOQUES = ['texto', 'ficha', 'icono', 'cifra', 'imagen', 'video', 'destacado', 'codigo', ...CON_ITEMS];
+const CON_ITEMS = ['tarjetas', 'kpis', 'barras', 'flujo', 'comparar', 'chips', 'enlaces', 'tarta'];
+const BLOQUES = ['texto', 'ficha', 'icono', 'cifra', 'imagen', 'video', 'destacado', 'codigo', 'lineas', 'grid', ...CON_ITEMS];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Sin "tipo" explícito, se deduce de la clave que trae el bloque.
 function tipoDe(b) {
   if (b.tipo) return b.tipo;
+  if (b.bloques) return 'grid';
+  if (b.series) return 'lineas';
   if (b.valor != null) return 'cifra';
   if (b.codigo != null) return 'codigo';
   if (b.imagen || b.motivo || b.src) return 'imagen';
@@ -29,9 +31,14 @@ function icono(nombre, color, ctx) {
 function interior(tipo, b, ctx, h) {
   if (CON_ITEMS.includes(tipo)) {
     if (!Array.isArray(b.items)) throw new Error(`${ctx}: el bloque "${tipo}" necesita "items"`);
-    return COMPONENTES[tipo](b.items, { cols: b.cols, max: b.max });
+    return COMPONENTES[tipo](b.items, { cols: b.cols, max: b.max, centro: b.centro });
   }
   switch (tipo) {
+    case 'grid':
+      if (b.pasos) throw new Error(`${ctx}: una rejilla anidada no admite "pasos"; ponlos en la rejilla principal`);
+      return grid(b, ctx, h);
+    case 'lineas':
+      return COMPONENTES.lineas(b);
     case 'texto':
       return `<div class="prosa">${markdown(b.texto)}</div>`;
     case 'ficha':
@@ -76,9 +83,20 @@ function celda(b, ctx, h, grupo) {
   if (caja) clases.push('card', o.color ? `tone-${o.color}` : '');
   if (entrada) clases.push(`in-${entrada}`);
   if (grupo) clases.push('step', grupo.primero ? '' : 'sigue');
+  const suelto = o.x != null || o.y != null;
+  if (suelto) clases.push('suelto');
+  const medida = (v, clave) => {
+    const t = typeof v === 'number' ? `${v}%` : String(v);
+    if (!/^-?\d+(\.\d+)?(%|px)$/.test(t)) throw new Error(`${ctx}: "${clave}" debe ser un número (%) o algo como "200px"`);
+    return t;
+  };
   const estilo = [
-    o.ancho ? `grid-column:span ${Number(o.ancho)}` : '',
-    o.alto ? `grid-row:span ${Number(o.alto)}` : '',
+    ...(suelto
+      ? [`left:${medida(o.x ?? 0, 'x')}`, `top:${medida(o.y ?? 0, 'y')}`, `width:${medida(o.w ?? 30, 'w')}`, o.h != null ? `height:${medida(o.h, 'h')}` : '']
+      : [
+          o.columna || o.ancho ? `grid-column:${o.columna ? Number(o.columna) : 'auto'} / span ${Number(o.ancho ?? 1)}` : '',
+          o.fila || o.alto ? `grid-row:${o.fila ? Number(o.fila) : 'auto'} / span ${Number(o.alto ?? 1)}` : '',
+        ]),
     o.alinear ? `text-align:${ALINEAR[o.alinear] ?? 'center'}` : '',
   ].filter(Boolean).join(';');
   const dentro = interior(tipo, o, ctx, h);
@@ -101,5 +119,6 @@ export function grid(fm, ctx, h) {
     : `repeat(${Number(cols)},minmax(0,1fr))`;
   const celdas = fijos.map((b, k) => celda(b, `${ctx} bloques[${k + 1}]`, h));
   pasos.forEach((p, n) => lista(p).forEach((b, k) => celdas.push(celda(b, `${ctx} pasos[${n + 1}]`, h, { n, primero: k === 0 }))));
-  return `<div class="grid" style="grid-template-columns:${plantilla}">${celdas.join('')}</div>`;
+  const libre = celdas.some((c) => /^<div class="[^"]*\bsuelto\b/.test(c)) ? ' libre' : '';
+  return `<div class="grid${libre}" style="grid-template-columns:${plantilla}">${celdas.join('')}</div>`;
 }

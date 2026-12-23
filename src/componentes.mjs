@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { ICONOS } from './iconos.mjs';
+import { lineas, tarta } from './graficas.mjs';
 
 const md = new MarkdownIt({ html: true, breaks: false });
 const COLORES = { c: '', a: 'a', o: 'o', b: 'b' };
@@ -28,6 +29,8 @@ const lista = (xs) => (xs?.length ? `<ul class="bl">${xs.map((x) => `<li>${inlin
 const lis = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
 export const COMPONENTES = {
+  lineas,
+  tarta,
   tarjetas(items, a) {
     const cols = Number(a.cols) || Math.min(items.length, 4);
     return `<div class="cards" style="--cols:${cols}">${items

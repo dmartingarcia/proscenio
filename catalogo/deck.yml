@@ -104,6 +104,45 @@ diapositivas:
     bloques:
       - { texto: "`fondo` animates. `imagen_fondo` puts a still SVG or photo on this slide only." }
 
+  - titulo: Line and **donut** charts
+    kicker: "tipo: lineas · tipo: tarta"
+    columnas: 2
+    bloques:
+      - tipo: lineas
+        etiquetas: [Q1, Q2, Q3, Q4]
+        series:
+          - { nombre: Access, valores: [21, 24, 26, 29] }
+          - { nombre: Billing, valores: [18, 17, 19, 16] }
+      - tipo: tarta
+        centro: 48k
+        items:
+          - { etiqueta: Access, valor: 9200 }
+          - { etiqueta: Billing, valor: 7100 }
+          - { etiqueta: Network, valor: 5400 }
+
+  - titulo: Nested grids and **free position**
+    kicker: "bloques inside bloques · x, y, w"
+    bloques:
+      - { texto: "`x: 0, y: 0`", x: 0, y: 0, w: 25 }
+      - { icono: zap, color: aviso, titulo: Anywhere, x: 8, y: 45, w: 22 }
+      - x: 45
+        y: 10
+        w: 55
+        columnas: 2
+        bloques:
+          - { icono: cpu, titulo: A grid }
+          - { icono: db, color: lila, titulo: inside a grid }
+          - { texto: Placed as one block, ancho: 2 }
+
+  - titulo: A slide with its **own theme**
+    kicker: "tema: atardecer"
+    tema: atardecer
+    columnas: 3
+    bloques:
+      - { icono: file, titulo: Same deck, texto: Different mood }
+      - { valor: "1", etiqueta: line of YAML, color: aviso }
+      - { codigo: "tema: atardecer" }
+
   - tipo: cierre
     kicker: The end
     titulo: Now **yours**

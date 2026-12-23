@@ -1,0 +1,78 @@
+# Prueba de estrés: todo lo que se puede pedir, en una sola charla. La recorre "npm run check".
+titulo: stress
+tema: { colores: { coral: "#ff7a59" } }
+diapositivas:
+  - titulo: Every block
+    columnas: 4
+    bloques:
+      - { icono: cpu }
+      - { texto: "**md** and [coral]{.coral}" }
+      - { valor: "0,81", etiqueta: MAP, color: coral }
+      - { codigo: "a: 1\nb: 2" }
+      - { tipo: destacado, titulo: Note, texto: something }
+      - { tipo: video, src: assets/demo.webm }
+      - { tipo: enlaces, items: [{ url: "https://example.com", texto: web }] }
+      - { motivo: rayo }
+  - titulo: Components with items
+    columnas: 2
+    bloques:
+      - { tipo: tarjetas, items: [{ titulo: a, texto: b }, { titulo: c, texto: d }] }
+      - { tipo: kpis, items: [{ valor: "12", etiqueta: x }, { valor: "34", etiqueta: y }] }
+      - { tipo: comparar, items: [{ titulo: one, cifras: [{ valor: "1", etiqueta: z }] }, { titulo: two, lista: [p, q] }] }
+      - { tipo: barras, items: [{ etiqueta: a, valor: 3 }, { etiqueta: b, valor: 9, destacar: true }] }
+  - titulo: Steps
+    columnas: 3
+    bloques: [ { texto: fixed, ancho: 3 } ]
+    pasos:
+      - { valor: "38 %", etiqueta: number }
+      - - { tipo: barras, items: [{ etiqueta: a, valor: 3 }] }
+        - { icono: check, titulo: together }
+      - { tipo: chips, items: [one, two] }
+  - titulo: Motion and entrance
+    bloques:
+      - { icono: zap, titulo: spin, mover: girar, animacion: zoom }
+      - { icono: zap, titulo: float, mover: flotar, animacion: subir }
+      - { motivo: gota, mover: latir, animacion: izquierda }
+  - titulo: Sizes and spans
+    columnas: [2, 1]
+    bloques:
+      - { imagen: assets/captura.svg, alto: 2 }
+      - { texto: a }
+      - { texto: b }
+      - { texto: wide, ancho: 2 }
+  - titulo: Nested
+    columnas: 2
+    bloques:
+      - { texto: left }
+      - columnas: 2
+        bloques: [ { icono: cpu }, { icono: db }, { texto: nested, ancho: 2 } ]
+  - titulo: Free position
+    bloques:
+      - { texto: top left, x: 0, y: 0, w: 25 }
+      - { icono: zap, titulo: middle, x: 40, y: 35, w: 20 }
+      - { valor: "99", etiqueta: bottom right, x: 70, y: 65, w: 30 }
+  - titulo: Charts
+    columnas: 2
+    bloques:
+      - { tipo: lineas, unidad: tickets, etiquetas: [Jan, Feb, Mar, Apr], series: [ { nombre: Access, valores: [21,24,26,29] }, { nombre: Billing, valores: [18,17,19,17] }, { nombre: Network, valores: [5,9,null,14] } ] }
+      - { tipo: tarta, centro: 48k, items: [ { etiqueta: Access, valor: 9200 }, { etiqueta: Billing, valor: 7100 }, { etiqueta: Network, valor: 5400 }, { etiqueta: Other, valor: 3000 } ] }
+  - { titulo: Own theme, tema: atardecer, bloques: [ { icono: cpu, titulo: sunset, color: acento } ] }
+  - { tipo: dividido, titulo: Split, lado_a: { componente: grid, bloques: [ { texto: a }, { texto: b } ] }, lado_b: { componente: tarta, items: [ { etiqueta: x, valor: 1 }, { etiqueta: y, valor: 2 } ] } }
+  - titulo: Too much content shrinks
+    columnas: 3
+    bloques:
+      - { icono: cpu, titulo: Card 0, texto: some text here }
+      - { icono: cpu, titulo: Card 1, texto: some text here }
+      - { icono: cpu, titulo: Card 2, texto: some text here }
+      - { icono: cpu, titulo: Card 3, texto: some text here }
+      - { icono: cpu, titulo: Card 4, texto: some text here }
+      - { icono: cpu, titulo: Card 5, texto: some text here }
+      - { icono: cpu, titulo: Card 6, texto: some text here }
+      - { icono: cpu, titulo: Card 7, texto: some text here }
+      - { icono: cpu, titulo: Card 8, texto: some text here }
+      - { icono: cpu, titulo: Card 9, texto: some text here }
+      - { icono: cpu, titulo: Card 10, texto: some text here }
+      - { icono: cpu, titulo: Card 11, texto: some text here }
+      - { icono: cpu, titulo: Card 12, texto: some text here }
+      - { icono: cpu, titulo: Card 13, texto: some text here }
+      - { icono: cpu, titulo: Card 14, texto: some text here }

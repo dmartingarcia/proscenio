@@ -10,7 +10,7 @@ const ejemplo = path.resolve('example');
 test('el ejemplo se construye con todos los tipos y las salidas extra', () => {
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-'));
   const r = construir(ejemplo, salida);
-  assert.equal(r.diapositivas, 22);
+  assert.equal(r.diapositivas, 24);
   const html = fs.readFileSync(path.join(salida, 'index.html'), 'utf8');
   for (const t of TIPOS) assert.match(html, new RegExp(`t-${t}`), t);
   for (const f of ['guion.json', 'guion.srt', 'guion.vtt', 'assets/logo.svg']) assert.ok(fs.existsSync(path.join(salida, f)), f);
@@ -49,7 +49,8 @@ test('un preset de tema cambia la paleta y un color propio genera sus clases', (
   const dir = montar('titulo: x\ntema:\n  preset: violeta\n  colores:\n    coral: "#ff7a59"\n', { 'a.md': '---\ntipo: contenido\n---\n[hola]{.coral} y [adiós]{.marca-coral}\n' });
   const h = html(dir);
   assert.match(h, /--cyan:#a78bfa/);
-  assert.match(h, /\.coral\{color:#ff7a59\}/);
+  assert.match(h, /--c-coral:#ff7a59/);
+  assert.match(h, /\.coral\{color:var\(--c-coral\)\}/);
   assert.match(h, /\.marca-coral\{/);
   assert.match(h, /<span class="coral">hola<\/span>/);
   assert.match(h, /<span class="marca-coral">adiós<\/span>/);
@@ -137,7 +138,7 @@ test('un icono o una animación desconocidos dan un error que dice dónde', () =
 
 test('el catálogo y sus ejemplos se construyen', () => {
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-'));
-  assert.equal(construir(path.resolve('catalogo'), salida).diapositivas, 9);
+  assert.equal(construir(path.resolve('catalogo'), salida).diapositivas, 12);
 });
 
 test('los ejemplos de docs/CONFIGURATION.md se construyen', () => {
@@ -168,4 +169,38 @@ test('un color que no está en la paleta para la construcción', () => {
 test('las clases de la rejilla no chocan con las de la línea de tiempo', () => {
   const html = mini('titulo: x\ndiapositivas:\n  - { pasos: [ [ { texto: a }, { texto: b } ] ] }\n')();
   assert.doesNotMatch(html, /class="cel [^"]*\bseg\b/);
+});
+
+const una = (diapo, deck = 'titulo: x\n') => mini(`${deck}diapositivas:\n  - ${diapo}\n`);
+
+test('gráficas de líneas y tarta, como tipo y como bloque', () => {
+  const h = una('{ tipo: lineas, series: [ { nombre: a, valores: [1, null, 3] }, { nombre: b, valores: [2, 2, 2] } ] }')();
+  assert.match(h, /class="graf g-lineas"/);
+  assert.match(h, /class="leyenda"/);
+  assert.match(una('{ bloques: [ { tipo: tarta, items: [ { etiqueta: a, valor: 1 }, { etiqueta: b, valor: 3 } ] } ] }')(), /75 %/);
+  assert.throws(una('{ tipo: tarta, items: [1,2,3,4,5,6,7] }'), /diapositivas\[1\].*6 porciones/);
+  assert.throws(una('{ tipo: lineas }'), /diapositivas\[1\].*series/);
+});
+
+test('rejilla anidada y posición libre', () => {
+  const h = una('{ bloques: [ { bloques: [ { texto: dentro } ] }, { texto: fuera, x: 10, y: "200px", w: 40 } ] }')();
+  assert.equal(h.match(/class="grid[ "]/g).length, 2);
+  assert.match(h, /class="grid libre"/);
+  assert.match(h, /left:10%;top:200px;width:40%/);
+  assert.throws(una('{ bloques: [ { texto: a, x: mucho } ] }'), /"x" debe ser/);
+  assert.throws(una('{ bloques: [ { bloques: [ { texto: a } ], pasos: [ { texto: b } ] } ] }'), /anidada/);
+});
+
+test('tema propio en una diapositiva', () => {
+  const h = una('{ titulo: a, tema: violeta }\n  - { titulo: b, tema: { acento: "#ff0000" } }\n  - { titulo: c }')();
+  const cfg = JSON.parse(h.match(/window\.__DECK__=(.*?);<\/script>/)[1]);
+  assert.equal(cfg.temas[0]['--cyan'], '#a78bfa');
+  assert.equal(cfg.temas[1]['--cyan'], '#ff0000');
+  assert.equal(cfg.temas[2], null);
+  assert.throws(una('{ tema: neon }'), /tema "neon"/);
+});
+
+test('la hoja de estilos usa variables, no los colores del tema base', () => {
+  const css = una('{ titulo: a }')().match(/<style>([\s\S]*?)<\/style>/)[1].replace(/:root\{[^}]*\}/g, '');
+  assert.doesNotMatch(css, /#2fe0cf|47,224,207/i);
 });

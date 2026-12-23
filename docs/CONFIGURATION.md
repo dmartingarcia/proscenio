@@ -10,6 +10,9 @@ Keys are in Spanish; each one is explained here in English. Every example marked
 - [Common slide options](#common-slide-options)
 - [Slide types](#slide-types)
 - [The grid](#the-grid)
+- [Charts](#charts)
+- [Fitting content](#fitting-content)
+- [Export and check](#export-and-check)
 - [Components inside Markdown](#components-inside-markdown)
 - [Steps](#steps)
 - [Text formatting](#text-formatting)
@@ -64,6 +67,7 @@ fondo:
 | `tema` | `oceano` | [theme and colours](#theme-and-colours) |
 | `fondo`, `fondos` | | [backgrounds](#backgrounds) |
 | `ver_yaml` | `false` | add a last step showing the slide source |
+| `ajustar` | `true` | [shrink](#fitting-content) content that does not fit |
 | `noindex` | `true` | adds a `robots` meta tag |
 | `carpeta` | `slides` | folder of slide files |
 | `assets` | `assets` | folder copied to the output |
@@ -128,6 +132,8 @@ Quote values that contain `: ` or start with `*`, `[`, `{` or `"`.
 | `fondo` | list of animated scenes |
 | `imagen_fondo` | still image behind this slide |
 | `alinear: arriba` | align content to the top instead of centring it |
+| `tema` | [own theme](#theme-per-slide) for this slide |
+| `ajustar: false` | do not [shrink](#fitting-content) content that does not fit |
 | `pasos` | `true`, or the list of steps of a grid |
 | `pasos_texto: true` | the Markdown body is a step (revealed on `→`) |
 | `ver_yaml` | show this slide's source as a last step (overrides `deck.yml`) |
@@ -361,6 +367,9 @@ pasos:
 | `kpis`, `flujo`, `comparar`, `chips` | `items` | must be written |
 | `barras` | `items`, `max` | must be written |
 | `enlaces` | `items: [{url, texto, sub}]` | must be written |
+| `lineas` | [line chart](#charts) keys | `series` |
+| `tarta` | [donut chart](#charts) keys | must be written |
+| `grid` | `columnas`, `bloques` | `bloques` |
 
 An SVG given with `color` is tinted with that colour (it must use `currentColor`, or add `forzar: true`) and drawn without the screenshot frame; `marco: true` brings the frame back.
 
@@ -400,7 +409,98 @@ bloques:
   - { texto: Wide and left, alinear: izquierda, caja: false }
 ```
 
-The grid does not shrink to fit: too many blocks run off the slide.
+### Exact cells and free position
+
+`columna` and `fila` put a block in a given cell. `x`, `y`, `w`, `h` take it out of the flow and place it anywhere in the grid area: a number is a percentage, or write `"200px"` (on a 1920×1080 stage).
+
+<!-- slide -->
+```yaml
+bloques:
+  - { texto: Top left, x: 0, y: 0, w: 25 }
+  - { icono: zap, titulo: Middle, x: 40, y: 35, w: 20 }
+  - { valor: "99", etiqueta: Bottom right, x: 70, y: 65, w: 30 }
+```
+
+Free blocks can overlap: that is up to you.
+
+### Nested grids
+
+A block with its own `bloques` is a grid inside the grid. It takes `columnas` and the usual block options, but no `pasos` (put steps on the outer grid). A side of `dividido` can also be `componente: grid`, and `::: grid` works in a Markdown body.
+
+<!-- slide -->
+```yaml
+columnas: 2
+bloques:
+  - { texto: Left }
+  - columnas: 2
+    bloques:
+      - { icono: cpu }
+      - { icono: db }
+      - { texto: Under both, ancho: 2 }
+```
+
+## Charts
+
+`lineas` and `tarta` work as slide types, grid blocks, `dividido` sides and `:::` blocks. For rankings use [`barras`](#barras-ranking).
+
+### Line chart
+
+| Key | Purpose |
+|---|---|
+| `series` | `[{nombre, valores, color}]`, up to 6; `null` leaves a gap |
+| `etiquetas` | x axis labels |
+| `min`, `max` | y axis limits (the axis starts at 0) |
+| `unidad` | unit, shown under the chart and in tooltips |
+
+<!-- slide -->
+```yaml
+tipo: lineas
+titulo: Tickets per quarter
+etiquetas: [Q1, Q2, Q3, Q4]
+unidad: tickets
+series:
+  - { nombre: Access, valores: [2100, 2400, 2600, 2900] }
+  - { nombre: Billing, valores: [1800, 1700, null, 1750] }
+```
+
+### Donut chart
+
+`items: [{etiqueta, valor, color}]`, up to 6 slices; `centro` writes text in the hole. A donut reads well for shares of a whole; to compare similar values use `barras`.
+
+<!-- slide -->
+```yaml
+tipo: tarta
+titulo: What people ask about
+centro: 48k
+items:
+  - { etiqueta: Access, valor: 9200 }
+  - { etiqueta: Billing, valor: 7100 }
+  - { etiqueta: Other, valor: 5400 }
+```
+
+Series colours are a fixed set chosen to stay apart for colour-blind readers. Override one with `color` (a palette name or a hex).
+
+## Fitting content
+
+If the content of a slide does not fit, it is shrunk until it does (down to about half size). `proscenio check` reports which slides were shrunk. Turn it off with `ajustar: false`, on a slide or in `deck.yml`.
+
+## Export and check
+
+| Command | Docker | Does |
+|---|---|---|
+| `proscenio pdf <dir> [file]` | `make pdf DECK=…` | one page per slide, all steps visible; default `<dir>/dist/<name>.pdf` |
+| `proscenio check <dir>` | `make check-deck DECK=…` | opens the deck in a browser and walks through it |
+
+Both need Chrome (or set `CHROME_PATH`) and `npm install`; the Docker commands bring their own browser.
+
+PDF pages are images, so their text cannot be selected. The next build of the deck empties `dist/`, PDF included.
+
+`check` fails on: build errors, JavaScript errors, missing images or videos, content that does not fit even shrunk, steps that do not go forward and back, and a presenter console that does not follow. Shrunk slides are warnings; `--estricto` makes them fail. Use it in CI:
+
+```yaml
+- run: npm ci
+- run: node bin/proscenio.mjs check my-talk --estricto
+```
 
 ## Components inside Markdown
 
@@ -482,6 +582,22 @@ diapositivas:
 ```
 
 Colour names usable anywhere: `acento`, `acento2`, `acento3`, `aviso`, `ok`, `error` and yours. Short aliases: `c`/`cyan` (acento), `a`/`amb` (aviso), `o` (ok), `b`/`bad` (error).
+
+### Theme per slide
+
+A slide takes a preset name, or keys like the ones above. It changes colours and background while on screen; animated particles keep the deck colours.
+
+<!-- slide -->
+```yaml
+titulo: Sunset slide
+tema: atardecer
+```
+
+<!-- slide -->
+```yaml
+titulo: One colour changed
+tema: { acento: "#ff66cc" }
+```
 
 ### Fonts
 
@@ -600,6 +716,8 @@ Use them as `icono: cpu`, or inline as `:cpu:`.
 | `proscenio init <dir>` | new deck from the template (empty folder) |
 | `proscenio dev <dir> [port]` | build, serve and rebuild on save (port 4321 or `PORT`) |
 | `proscenio build <dir>` | write `<dir>/dist` |
+| `proscenio pdf <dir> [file]` | [export to PDF](#export-and-check) |
+| `proscenio check <dir> [--estricto]` | [verify a deck](#export-and-check) |
 | `proscenio tipos` | list slide types |
 
 Run them with `node bin/proscenio.mjs …`, or `npm link` once to get the `proscenio` command. For Docker, see the [README](../README.md#docker).
@@ -608,4 +726,4 @@ Run them with `node bin/proscenio.mjs …`, or `npm link` once to get the `prosc
 
 The build stops and says where the problem is (file, or position in `deck.yml`) for: unknown slide type, block, icon, motif, scene, preset, block colour, animation or motion; a missing SVG file; a data block without `items`; and `pasos` as a list outside a grid. Messages are in Spanish.
 
-Missing images and videos are not detected: check them in the browser.
+Missing images and videos are found by [`check`](#export-and-check), not by `build`.

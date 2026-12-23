@@ -1,0 +1,10 @@
+tipo: tarta
+kicker: Reparto
+titulo: De qué **se quejan**
+minutos: 0.5
+centro: "48k"
+items:
+  - { etiqueta: Acceso, valor: 9200 }
+  - { etiqueta: Facturación, valor: 7100 }
+  - { etiqueta: Red, valor: 5400 }
+  - { etiqueta: Resto, valor: 5400 }

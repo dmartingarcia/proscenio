@@ -63,21 +63,53 @@ function resolverColor(tema, v, ctx) {
   throw new Error(`${ctx}: color desconocido "${v}" (usa un nombre de la paleta: ${Object.keys(p).join(', ')}, o un hex #rrggbb)`);
 }
 
-function coloresPropios(tema) {
-  const p = paleta(tema);
-  const cls = Object.entries(p).map(([n, v]) => {
-    const c = rgb(v);
-    const base = `.marca-${n}{background:linear-gradient(transparent 58%,${v}66 58%);padding:0 .1em;border-radius:.15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}`
-      + `.fondo-${n}{background:${v}30;padding:.02em .25em;border-radius:.28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}`;
-    return base + `.${n}{color:${v}}.pill.${n}{border-color:${v}aa;color:${v};background:${v}14}`
-      + `.ib.${n}{color:${v};background:linear-gradient(145deg,${v}33,${v}0d);border-color:${v}88;box-shadow:inset 0 0 0 1.5px ${v}77,0 12px 30px #0006,0 0 40px ${v}22}`
-      + `.card.tone-${n},.node.tone-${n}{border-color:${v}aa;background:rgba(${c},.08)}`;
+const VARIABLES = { fondo: '--bg', fondo2: '--bg2', acento: '--cyan', acento2: '--ind', acento3: '--vio', aviso: '--amb', ok: '--ok', error: '--bad', texto: '--txt', suave: '--mut' };
+const mezcla = (variable, p) => `color-mix(in srgb,var(${variable}) ${Math.round(p * 1000) / 10}%,transparent)`;
+
+// Sustituye los colores fijos de la hoja de estilos por variables.
+function aVariables(css) {
+  for (const [clave, v] of Object.entries(VARIABLES)) {
+    const hex = BASE[clave];
+    css = css
+      .replace(new RegExp(`${hex}([0-9a-f]{2})?(?![0-9a-f])`, 'gi'), (m, a) => (a ? mezcla(v, parseInt(a, 16) / 255) : `var(${v})`))
+      .replace(new RegExp(`rgba\\(${rgb(hex)},\\s*([\\d.]+)\\)`, 'g'), (m, a) => mezcla(v, Number(a)));
+  }
+  return css;
+}
+
+function valores(tema) {
+  const out = {};
+  for (const [clave, v] of Object.entries(VARIABLES)) out[v] = tema[clave];
+  for (const [n, v] of Object.entries(paleta(tema))) out[`--c-${n}`] = v;
+  out['--glow1'] = `${tema.acento}33`;
+  out['--glow2'] = `${tema.acento2}2a`;
+  return out;
+}
+
+function coloresPropios(nombres) {
+  const estilos = (clase, n) => {
+    const c = `--c-${n}`;
+    return `.marca-${clase}{background:linear-gradient(transparent 58%,${mezcla(c, 0.4)} 58%);padding:0 .1em;border-radius:.15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}`
+      + `.fondo-${clase}{background:${mezcla(c, 0.19)};padding:.02em .25em;border-radius:.28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}`;
+  };
+  const cls = nombres.map((n) => {
+    const c = `--c-${n}`;
+    const v = `var(${c})`;
+    return estilos(n, n) + `.${n}{color:${v}}.pill.${n}{border-color:${mezcla(c, 0.67)};color:${v};background:${mezcla(c, 0.08)}}`
+      + `.ib.${n}{color:${v};background:linear-gradient(145deg,${mezcla(c, 0.2)},${mezcla(c, 0.05)});border-color:${mezcla(c, 0.53)};box-shadow:inset 0 0 0 1.5px ${mezcla(c, 0.47)},0 12px 30px #0006,0 0 40px ${mezcla(c, 0.13)}}`
+      + `.card.tone-${n},.node.tone-${n}{border-color:${mezcla(c, 0.67)};background:${mezcla(c, 0.08)}}`;
   });
-  const alias = Object.entries(ALIAS).filter(([a]) => a.length > 1).map(([a, n]) => {
-    const v = p[n];
-    return `.marca-${a}{background:linear-gradient(transparent 58%,${v}66 58%);padding:0 .1em;border-radius:.15em}.fondo-${a}{background:${v}30;padding:.02em .25em;border-radius:.28em}`;
-  });
+  const alias = Object.entries(ALIAS).filter(([a]) => a.length > 1).map(([a, n]) => estilos(a, n));
   return [...cls, ...alias].join('\n');
+}
+
+function temaDe(deck, fm, ctx) {
+  const global = { ...TEMA, ...TEMAS[deck.tema?.preset ?? 'oceano'], ...(deck.tema ?? {}) };
+  if (!fm.tema) return global;
+  const propio = typeof fm.tema === 'string' ? { preset: fm.tema } : fm.tema;
+  if (propio.preset && !TEMAS[propio.preset]) throw new Error(`${ctx}: tema "${propio.preset}" desconocido (${Object.keys(TEMAS).join(', ')})`);
+  const base = propio.preset ? { ...global, ...BASE, ...TEMAS[propio.preset] } : global;
+  return { ...base, ...propio, colores: { ...global.colores, ...propio.colores } };
 }
 
 const MOTIVOS = path.join(AQUI, 'motivos');
@@ -172,13 +204,14 @@ function bloques(cuerpo) {
 }
 
 function renderCont(c, ctx) {
-  const f = COMPONENTES[c.nombre];
+  const f = c.nombre === 'grid' ? rejilla : COMPONENTES[c.nombre];
   if (!f) throw new Error(`${ctx}: componente desconocido "${c.nombre}"`);
   const txt = c.lineas.join('\n');
   if (c.nombre === 'columnas') return f(txt.split(/^\|\|\|$/m).map((s) => s.trim()), c.attrs);
   const datos = YAML.parse(txt);
   if (datos == null) throw new Error(`${ctx}: el bloque "${c.nombre}" está vacío`);
-  return f(datos, c.attrs);
+  if (c.nombre === 'grid') return rejilla(datos, ctx);
+  return con(ctx, () => f(datos, c.attrs));
 }
 
 function renderCuerpo(cuerpo, ctx, pasosTexto) {
@@ -188,6 +221,8 @@ function renderCuerpo(cuerpo, ctx, pasosTexto) {
 }
 
 const DATOS_FM = {
+  lineas: (fm) => COMPONENTES.lineas(fm),
+  tarta: (fm) => COMPONENTES.tarta(fm.items, { centro: fm.centro }),
   tarjetas: (fm) => COMPONENTES.tarjetas(fm.items, { cols: fm.cols, pasos: fm.pasos }),
   kpis: (fm) => COMPONENTES.kpis(fm.items, { pasos: fm.pasos }),
   barras: (fm) => COMPONENTES.barras(fm.items, { max: fm.max }),
@@ -198,16 +233,31 @@ const DATOS_FM = {
   video: (fm) => COMPONENTES.video(fm.video ?? { src: fm.src, poster: fm.poster }),
 };
 
-export const TIPOS = ['portada', 'seccion', 'contenido', 'columnas', 'tarjetas', 'kpis', 'comparar', 'barras', 'flujo', 'dividido', 'imagen', 'video', 'cita', 'grid', 'cierre'];
+export const TIPOS = ['portada', 'seccion', 'contenido', 'columnas', 'tarjetas', 'kpis', 'comparar', 'barras', 'flujo', 'dividido', 'imagen', 'video', 'cita', 'grid', 'lineas', 'tarta', 'cierre'];
 
 let CTX = null;
+
+// Añade dónde ha fallado a los errores de los componentes.
+function con(ctx, f) {
+  try {
+    return f();
+  } catch (e) {
+    throw e.message.startsWith(ctx) ? e : new Error(`${ctx}: ${e.message}`);
+  }
+}
+
+function rejilla(spec, ctx) {
+  const svgColoreado = (o, c) => dataSvg(leerSvg(CTX.dir, CTX.deck, o, CTX.tema, c));
+  return con(ctx, () => grid(spec, ctx, { svgColoreado, colores: [...Object.keys(paleta(CTX.tema)), ...Object.keys(ALIAS)] }));
+}
 
 function lado(l, ctx) {
   if (!l) throw new Error(`${ctx}: el tipo "dividido" necesita "lado_a" y "lado_b"`);
   if (l.componente === 'texto') return `<div class="card prosa">${markdown(l.texto)}</div>`;
+  if (l.componente === 'grid') return rejilla(l, ctx);
   const f = COMPONENTES[l.componente];
   if (!f) throw new Error(`${ctx}: componente "${l.componente}" desconocido en un lado de "dividido"`);
-  return f(l.items ?? l.datos ?? l, l);
+  return con(ctx, () => f(l.items ?? l.datos ?? l, l));
 }
 
 function fuenteYaml(fuente) {
@@ -241,8 +291,7 @@ function slide(fm, cuerpo, deck, ctx, fuente) {
   } else if (tipo === 'cita') {
     html = `<div class="col grow center quote">${kicker}<blockquote>${inline(fm.cita)}</blockquote>${fm.autor ? `<p class="mut">${inline(fm.autor)}</p>` : ''}${extra}</div>`;
   } else if (tipo === 'grid') {
-    const svgColoreado = (o, c) => dataSvg(leerSvg(CTX.dir, deck, o, CTX.tema, c));
-    html = `${kicker}${h2}${centro(grid(fm, ctx, { svgColoreado, colores: [...Object.keys(paleta(CTX.tema)), ...Object.keys(ALIAS)] }) + extra)}`;
+    html = `${kicker}${h2}${centro(rejilla(fm, ctx) + extra)}`;
   } else if (tipo === 'video') {
     html = `${h2 ? kicker + h2 : ''}${centro(DATOS_FM.video(fm) + extra)}`;
   } else if (tipo === 'dividido') {
@@ -251,13 +300,14 @@ function slide(fm, cuerpo, deck, ctx, fuente) {
   } else if (tipo === 'columnas' || tipo === 'contenido') {
     html = `${kicker}${h2}${centro(extra)}`;
   } else {
-    if (!fm.items && !['imagen'].includes(tipo)) throw new Error(`${ctx}: el tipo "${tipo}" necesita "items"`);
-    html = `${kicker}${h2}${centro(DATOS_FM[tipo](fm) + extra)}`;
+    if (!fm.items && !['imagen', 'lineas'].includes(tipo)) throw new Error(`${ctx}: el tipo "${tipo}" necesita "items"`);
+    html = `${kicker}${h2}${centro(con(ctx, () => DATOS_FM[tipo](fm)) + extra)}`;
   }
   const fondoSlide = fm.imagen_fondo ? imagenFondo(fm.imagen_fondo, CTX.dir, deck, CTX.tema, ctx) : '';
   const clases = ['slide', `t-${tipo}`, fm.alinear === 'arriba' ? 'top' : ''].filter(Boolean).join(' ');
   const yaml = (fm.ver_yaml ?? deck.ver_yaml) ? fuenteYaml(fuente) : '';
-  return `<section class="${clases}">${fondoSlide}${html}${yaml}</section>`;
+  const fijo = (fm.ajustar ?? deck.ajustar) === false ? ' data-ajustar="no"' : '';
+  return `<section class="${clases}"${fijo}>${fondoSlide}${html}${yaml}</section>`;
 }
 
 const plano = (s) => String(s ?? '').replace(/\[([^\]]+)\]\{[^}]*\}/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
@@ -316,13 +366,19 @@ export function construir(dir, salida = path.join(dir, 'dist')) {
   const nombreTema = deck.tema?.preset ?? 'oceano';
   if (!TEMAS[nombreTema]) throw new Error(`deck.yml: tema.preset "${nombreTema}" desconocido (${Object.keys(TEMAS).join(', ')})`);
   const tema = { ...TEMA, ...TEMAS[nombreTema], ...(deck.tema ?? {}) };
-  CTX = { dir, tema };
+  CTX = { dir, tema, deck };
   const motivos = motivosFondo(dir, deck, tema);
   const conocidas = new Set([...ESCENAS_INTEGRADAS, ...Object.keys(motivos)]);
   for (const s of slides) {
     for (const e of s.fm.fondo ?? []) if (!conocidas.has(e)) throw new Error(`${s.n}: escena de fondo "${e}" desconocida (${[...conocidas].join(', ')})`);
   }
-  const secciones = slides.map((s) => slide(s.fm, s.cuerpo, deck, s.n, s.fuente));
+  const temas = slides.map((s) => temaDe(deck, s.fm, s.n));
+  const secciones = slides.map((s, k) => {
+    CTX.tema = temas[k];
+    return slide(s.fm, s.cuerpo, deck, s.n, s.fuente);
+  });
+  CTX.tema = tema;
+  const nombresColor = [...new Set(temas.concat(tema).flatMap((t) => Object.keys(paleta(t))))];
   const plan = slides.map((s) => [Number(s.fm.minutos ?? deck.minutos_por_defecto ?? 1), plano(s.fm.nombre ?? s.fm.kicker ?? s.fm.titulo ?? s.n)]);
   const guion = slides.map((s, k) => ({ titulo: plan[k][1], minutos: plan[k][0], texto: String(s.fm.notas ?? '').trim() }));
   const cfg = {
@@ -331,16 +387,19 @@ export function construir(dir, salida = path.join(dir, 'dist')) {
     canal: deck.canal ?? `proscenio-${plano(deck.titulo).toLowerCase().replace(/\W+/g, '-')}`,
     codigos: deck.fondo?.palabras ?? ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
     motivos,
+    temas: slides.map((s, k) => (s.fm.tema ? valores(temas[k]) : null)),
     escenas: slides.map((s) => s.fm.fondo ?? deck.fondo?.por_defecto ?? ['cross']),
   };
   const fd = deck.fondo ?? {};
   const fondoVars = (fd.imagen ? `;--bgimg:url("${String(fd.imagen).replace(/["\\]/g, '')}")` : '')
     + (fd.opacidad != null ? `;--fxop:${Number(fd.opacidad)}` : '')
     + (fd.desenfoque != null ? `;--fxblur:${Number(fd.desenfoque)}px` : '');
-  const vars = `:root{--bg:${tema.fondo};--bg2:${tema.fondo2};--cyan:${tema.acento};--ind:${tema.acento2};--vio:${tema.acento3};--amb:${tema.aviso};--ok:${tema.ok};--bad:${tema.error};--txt:${tema.texto};--mut:${tema.suave};--glow1:${tema.acento}33;--glow2:${tema.acento2}2a${fondoVars}}
+  // Un color que solo definen algunas diapositivas necesita un valor por defecto.
+  const porDefecto = Object.assign({}, ...temas.map(valores), valores(tema));
+  const vars = `:root{${Object.entries(porDefecto).map(([k, v]) => `${k}:${v}`).join(';')}${fondoVars}}
 html,body{font-family:"${tema.fuente}","SF Pro Display",system-ui,-apple-system,"Segoe UI",sans-serif}`;
-  let css = leer('style.css') + '\n' + leer('componentes.css') + '\n' + leer('extra.css') + '\n' + leer('grid.css');
-  css = recolorear(css, tema) + '\n' + coloresPropios(tema);
+  let css = ['style.css', 'componentes.css', 'extra.css', 'grid.css', 'graficas.css'].map(leer).join('\n');
+  css = aVariables(css) + '\n' + coloresPropios(nombresColor);
   const js = recolorear(leer('runtime.js'), tema);
   const fuentes = tema.fuentes_url ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(tema.fuentes_url)}">` : '';
   const html = leer('plantilla.html')

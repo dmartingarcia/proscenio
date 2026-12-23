@@ -16,4 +16,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Recorre todas las charlas en un navegador
+        run: npm run check
       - run: docker build -t proscenio .
+      - name: Lo mismo dentro de Docker
+        run: |
+          docker build --target navegador -t proscenio-navegador .
+          docker run --rm --entrypoint node proscenio-navegador scripts/comprobar.mjs

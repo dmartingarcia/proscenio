@@ -1,0 +1,8 @@
+tipo: lineas
+kicker: Evolución
+titulo: Incidencias **por trimestre**
+minutos: 0.5
+etiquetas: [T1, T2, T3, T4]
+series:
+  - { nombre: Acceso, valores: [2100, 2400, 2600, 2900] }
+  - { nombre: Facturación, valores: [1800, 1700, 1900, 1750] }

@@ -33,3 +33,11 @@
 .fuente-yaml{position:absolute;inset:60px 90px;z-index:5;background:#000000ee;border:1px solid var(--line);border-radius:26px;padding:40px 48px;overflow:hidden}
 .fuente-yaml small{display:block;color:var(--cyan);font-size:22px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:18px}
 .fuente-yaml pre{font-family:ui-monospace,Menlo,monospace;line-height:1.4;white-space:pre-wrap;height:calc(100% - 46px);column-gap:48px;column-fill:auto;color:var(--txt)}
+.cel .grid{width:100%;gap:18px}
+.grid.libre{position:relative;flex:1;align-self:stretch;min-height:700px}
+.cel.suelto{position:absolute}
+.cel .graf{align-self:stretch}
+.cel .g-tarta svg{width:min(300px,100%)}
+.slide>.grow{min-height:0}
+.midiendo .slide,.midiendo .slide *{transition:none!important;animation:none!important;transform:none!important}
+.midiendo .slide>.grow>*{flex-shrink:0}

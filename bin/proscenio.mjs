@@ -4,10 +4,12 @@ import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { construir, TIPOS } from '../src/build.mjs';
+import { exportarPdf } from '../src/pdf.mjs';
+import { comprobar } from '../src/check.mjs';
 
 const [, , cmd = 'help', dirArg = '.', ...resto] = process.argv;
 const dir = path.resolve(dirArg);
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.srt': 'text/plain', '.vtt': 'text/vtt' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.srt': 'text/plain', '.vtt': 'text/vtt', '.pdf': 'application/pdf' };
 
 function build() {
   try {
@@ -46,8 +48,23 @@ if (cmd === 'build') {
   }
   fs.cpSync(plantilla, dir, { recursive: true });
   console.log(`charla creada en ${path.relative(process.cwd(), dir) || dir}\n  proscenio dev ${path.relative(process.cwd(), dir) || '.'}`);
+} else if (cmd === 'pdf') {
+  try {
+    const r = await exportarPdf(dir, resto[0] ? path.resolve(resto[0]) : undefined);
+    r.avisos.forEach((a) => console.warn(`aviso: ${a}`));
+    console.log(`${r.paginas} páginas -> ${path.relative(process.cwd(), r.destino) || r.destino}`);
+  } catch (e) {
+    console.error(`error: ${e.message}`);
+    process.exit(1);
+  }
+} else if (cmd === 'check') {
+  const r = await comprobar(dir);
+  r.avisos.forEach((a) => console.warn(`aviso: ${a}`));
+  r.errores.forEach((e) => console.error(`error: ${e}`));
+  console.log(`${r.errores.length ? 'MAL' : 'OK'}: ${r.diapositivas} diapositivas, ${r.errores.length} errores, ${r.avisos.length} avisos`);
+  process.exit(r.errores.length || (resto.includes('--estricto') && r.avisos.length) ? 1 : 0);
 } else if (cmd === 'tipos') {
   console.log(TIPOS.join('\n'));
 } else {
-  console.log('uso: proscenio init <carpeta> | proscenio dev <carpeta> [puerto] | proscenio build <carpeta> | proscenio tipos');
+  console.log('uso: proscenio init <carpeta> | proscenio dev <carpeta> [puerto] | proscenio build <carpeta> | proscenio check <carpeta> [--estricto] | proscenio pdf <carpeta> [fichero.pdf] | proscenio tipos');
 }
