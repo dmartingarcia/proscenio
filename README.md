@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/dmartingarcia/proscenio/actions/workflows/test.yml"><img src="https://github.com/dmartingarcia/proscenio/actions/workflows/test.yml/badge.svg" alt="tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2fe0cf" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20NON--AI-2fe0cf" alt="MIT NON-AI license"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A5%2022-2fe0cf" alt="Node 22+">
   <img src="https://img.shields.io/badge/docker-ready-2fe0cf" alt="Docker ready">
 </p>
@@ -231,4 +231,6 @@ It started as the slides for a bachelor's thesis defence: a single 800-line HTML
 
 ## License
 
-[MIT](LICENSE)
+[MIT NON-AI](LICENSE): the MIT terms, plus one restriction. The software may not be used to train or improve machine learning or AI systems, nor be included in datasets for that purpose. Because of that restriction it is not an OSI-approved open source license.
+
+License text from [non-ai-licenses](https://github.com/non-ai-licenses/non-ai-licenses).
