@@ -29,7 +29,7 @@ The **proscenium** is the strip of stage in front of the curtain, the closest to
 - **Static output.** One `dist/` folder for any web host, or a PDF.
 - **Checkable.** One command opens your deck in a browser and reports what is broken.
 
-> **Language:** configuration keys (`titulo`, `bloques`…), presenter UI and error messages are in **Spanish**. Your content can be in any language, and every key is explained in English in the [configuration reference](docs/CONFIGURATION.md). There is a short [glossary](#glossary) below.
+> **Language:** configuration keys (`titulo`, `bloques`…), presenter UI and error messages are in **Spanish**. Your content can be in any language, the talk in `example/` and the `make nueva` template are written in Spanish too, and every key is explained in English in the [configuration reference](docs/CONFIGURATION.md). There is a short [glossary](#glossary) below.
 
 ## Quick start
 
@@ -68,6 +68,7 @@ node bin/proscenio.mjs dev  ../my-talk
 
 A whole talk can be a single `deck.yml`:
 
+<!-- deck -->
 ```yaml
 titulo: My talk
 tema:
@@ -92,6 +93,7 @@ Or one file per slide in `slides/`, as YAML or as Markdown with front matter. Th
 
 <img src="docs/galeria/pasos.jpg" alt="Three cards revealed one per click" width="100%">
 
+<!-- slide -->
 ```yaml
 titulo: Steps, **one per click**
 columnas: 3
@@ -111,6 +113,7 @@ Mix any component, span columns and rows, and animate each block:
   <img src="docs/galeria/animaciones.jpg" alt="Entrance and looping animations" width="49%">
 </p>
 
+<!-- blocks -->
 ```yaml
 - { motivo: estrella, color: aviso, mover: girar }        # a bundled shape, spinning
 - { imagen: assets/logo.svg, color: coral, mover: flotar } # your SVG, tinted, floating
@@ -124,14 +127,18 @@ Mix any component, span columns and rows, and animate each block:
   <img src="docs/galeria/libre.jpg" alt="Blocks placed freely, with a nested grid" width="49%">
 </p>
 
+<!-- slide -->
 ```yaml
-- tipo: lineas
-  etiquetas: [Q1, Q2, Q3, Q4]
-  series:
-    - { nombre: Access, valores: [21, 24, 26, 29] }
-- { tipo: tarta, centro: 48k, items: [{ etiqueta: Access, valor: 9200 }, { etiqueta: Billing, valor: 7100 }] }
-- { texto: Anywhere, x: 40, y: 35, w: 20 }               # percent of the grid
-- { columnas: 2, bloques: [{ icono: cpu }, { icono: db }] }   # a grid inside a grid
+titulo: Charts and free position
+columnas: 2
+bloques:
+  - tipo: lineas
+    etiquetas: [Q1, Q2, Q3, Q4]
+    series:
+      - { nombre: Access, valores: [21, 24, 26, 29] }
+  - { tipo: tarta, centro: 48k, items: [{ etiqueta: Access, valor: 9200 }, { etiqueta: Billing, valor: 7100 }] }
+  - { texto: Anywhere, x: 40, y: 80, w: 20 }                    # percent of the grid
+  - { columnas: 2, ancho: 2, bloques: [{ icono: cpu }, { icono: db }] }   # a grid inside a grid
 ```
 
 Add `tema: atardecer` to a slide to change its colours. Content that does not fit is shrunk until it does.
@@ -153,6 +160,7 @@ A complete 24-slide talk lives in [example/](example/).
 
 ## Colours and backgrounds
 
+<!-- deck -->
 ```yaml
 tema:
   preset: oceano              # oceano | violeta | atardecer | bosque | grafito
@@ -255,7 +263,7 @@ The deck folder is mounted as a volume, so you edit on your machine.
 ```bash
 npm test           # unit tests: build output and every documentation snippet
 npm run check      # browser tests: every deck, the stress deck (test/estres.yml) and PDF
-make capturas      # regenerates screenshots (needs Chrome)
+make capturas      # regenerates the screenshots and the GIF (needs Chrome and ffmpeg)
 ```
 
 Known limits: Spanish-only keys and UI, Spanish number format in animated counters, Spanish voices for voice-over, PDF pages are images, and per-slide themes do not recolour animated particles. Issues and pull requests are welcome.

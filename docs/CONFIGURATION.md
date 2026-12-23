@@ -2,7 +2,7 @@
 
 Everything you can put in a proscenio deck. For a tour, start with the [README](../README.md).
 
-Keys are in Spanish; each one is explained here in English. Every example marked as a slide or a deck fragment is built by the test suite.
+Keys are in Spanish; each one is explained here in English. The slide and deck examples here are built by the test suite.
 
 - [Deck folder](#deck-folder)
 - [deck.yml](#deckyml)
@@ -278,7 +278,7 @@ items:
 
 ### `dividido`: two components side by side
 
-`lado_a` and `lado_b` take `componente: texto` with `texto`, or one of `tarjetas`, `kpis`, `barras`, `flujo`, `comparar`, `chips`, `enlaces`, `imagen`, `video`, `destacado` with its data. `proporcion` sets the relative widths.
+`lado_a` and `lado_b` take `componente: texto` with `texto`, or one of `tarjetas`, `kpis`, `barras`, `flujo`, `comparar`, `chips`, `enlaces`, `imagen`, `video`, `destacado`, `lineas`, `tarta`, `grid` with its data. `proporcion` sets the relative widths.
 
 <!-- slide -->
 ```yaml
@@ -351,7 +351,7 @@ pasos:
 
 ### Block types
 
-`tipo` can be omitted for the first seven.
+`tipo` can be omitted when the last column says what it is inferred from.
 
 | `tipo` | Keys | Inferred when there is |
 |---|---|---|
@@ -488,23 +488,44 @@ If the content of a slide does not fit, it is shrunk until it does (down to abou
 
 | Command | Docker | Does |
 |---|---|---|
-| `proscenio pdf <dir> [file]` | `make pdf DECK=…` | one page per slide, all steps visible; default `<dir>/dist/<name>.pdf` |
+| `proscenio pdf <dir> [file]` | `make pdf DECK=…` | one page per slide, all steps visible; default `<dir>/dist/<name>.pdf` (`deck.pdf` with `make`) |
 | `proscenio check <dir>` | `make check-deck DECK=…` | opens the deck in a browser and walks through it |
 
 Both need Chrome (or set `CHROME_PATH`) and `npm install`; the Docker commands bring their own browser.
 
 PDF pages are images, so their text cannot be selected. The next build of the deck empties `dist/`, PDF included.
 
-`check` fails on: build errors, JavaScript errors, missing images or videos, content that does not fit even shrunk, steps that do not go forward and back, and a presenter console that does not follow. Shrunk slides are warnings; `--estricto` makes them fail. Use it in CI:
+`check` fails on: build errors, JavaScript errors, missing images or videos, content that does not fit even shrunk, steps that do not go forward and back, and a presenter console that does not follow. Shrunk slides are warnings; `--estricto` makes them fail.
+
+### In your talk's CI
+
+If your talk lives in its own repository, this GitHub Actions workflow (`.github/workflows/talk.yml`) checks it on every push. GitHub's Ubuntu runners already include Chrome.
 
 ```yaml
-- run: npm ci
-- run: node bin/proscenio.mjs check my-talk --estricto
+name: talk
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: talk
+      - uses: actions/checkout@v7
+        with:
+          repository: dmartingarcia/proscenio
+          path: proscenio
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: proscenio
+      - run: node proscenio/bin/proscenio.mjs check talk
 ```
 
 ## Components inside Markdown
 
-Any slide body accepts `::: name` blocks with YAML inside: `tarjetas`, `kpis`, `barras`, `flujo`, `comparar`, `chips`, `enlaces`, `imagen`, `video`, `destacado`, `columnas`. Attributes go on the opening line (`cols=2`, `max=1`, `pasos`).
+Any slide body accepts `::: name` blocks with YAML inside: `tarjetas`, `kpis`, `barras`, `flujo`, `comparar`, `chips`, `enlaces`, `imagen`, `video`, `destacado`, `columnas`, `lineas`, `tarta`, `grid`. Attributes go on the opening line (`cols=2`, `max=1`, `pasos`).
 
 <!-- slide -->
 ```yaml
@@ -724,6 +745,6 @@ Run them with `node bin/proscenio.mjs …`, or `npm link` once to get the `prosc
 
 ## Errors
 
-The build stops and says where the problem is (file, or position in `deck.yml`) for: unknown slide type, block, icon, motif, scene, preset, block colour, animation or motion; a missing SVG file; a data block without `items`; and `pasos` as a list outside a grid. Messages are in Spanish.
+The build stops and says where the problem is (file, or position in `deck.yml`) for: unknown slide type, block, icon, motif, scene, preset, block colour, animation or motion; a missing SVG file; a data block without `items`; chart data that is missing or too long; and `pasos` as a list outside a grid. Messages are in Spanish.
 
 Missing images and videos are found by [`check`](#export-and-check), not by `build`.

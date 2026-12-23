@@ -141,19 +141,22 @@ test('el catálogo y sus ejemplos se construyen', () => {
   assert.equal(construir(path.resolve('catalogo'), salida).diapositivas, 12);
 });
 
-test('los ejemplos de docs/CONFIGURATION.md se construyen', () => {
-  const doc = fs.readFileSync('docs/CONFIGURATION.md', 'utf8');
-  const ejemplos = [...doc.matchAll(/<!-- (slide|deck) -->\n```yaml\n([\s\S]*?)\n```/g)];
+test('los ejemplos del README y de docs/CONFIGURATION.md se construyen', () => {
+  const doc = ['README.md', 'docs/CONFIGURATION.md'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const ejemplos = [...doc.matchAll(/<!-- (slide|deck|blocks) -->\n```yaml\n([\s\S]*?)\n```/g)];
   assert.ok(ejemplos.length > 20, `solo ${ejemplos.length} ejemplos`);
   for (const [, clase, yaml] of ejemplos) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-doc-'));
     fs.cpSync(path.resolve('catalogo/assets'), path.join(dir, 'assets'), { recursive: true });
     fs.mkdirSync(path.join(dir, 'slides'));
-    if (clase === 'slide') {
-      fs.writeFileSync(path.join(dir, 'deck.yml'), 'titulo: x\n');
+    if (clase === 'blocks') {
+      fs.writeFileSync(path.join(dir, 'deck.yml'), 'titulo: x\ntema: { colores: { coral: "#ff7a59" } }\n');
+      fs.writeFileSync(path.join(dir, 'slides', 'a.yml'), `bloques:\n${yaml.replace(/^/gm, '  ')}`);
+    } else if (clase === 'slide') {
+      fs.writeFileSync(path.join(dir, 'deck.yml'), 'titulo: x\ntema: { colores: { coral: "#ff7a59", lila: "#b69cff" } }\n');
       fs.writeFileSync(path.join(dir, 'slides', 'a.yml'), yaml);
     } else {
-      fs.writeFileSync(path.join(dir, 'deck.yml'), yaml);
+      fs.writeFileSync(path.join(dir, 'deck.yml'), yaml.includes('titulo:') ? yaml : `titulo: x\n${yaml}`);
       if (!yaml.includes('diapositivas:')) fs.writeFileSync(path.join(dir, 'slides', 'a.yml'), 'titulo: x\n');
     }
     assert.doesNotThrow(() => construir(dir, path.join(dir, 'dist')), yaml);

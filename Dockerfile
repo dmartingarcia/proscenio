@@ -32,6 +32,7 @@ COPY example ./example
 COPY catalogo ./catalogo
 COPY test ./test
 COPY docs/CONFIGURATION.md ./docs/
+COPY README.md ./
 ENV PORT=4321
 EXPOSE 4321
 ENTRYPOINT ["node", "bin/proscenio.mjs"]
