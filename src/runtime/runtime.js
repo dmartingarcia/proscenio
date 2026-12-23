@@ -56,7 +56,7 @@ function counter(el){if(el._c===undefined)el._c=parseEs(el.textContent);const c=
     el.textContent=c.pre+v.toLocaleString('es-ES',{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})+c.suf;
     if(k<1)requestAnimationFrame(f);else el.textContent=el.dataset.final})(t0)}
 
-const steps=s=>[...s.querySelectorAll('.step:not(.seg)')];
+const steps=s=>[...s.querySelectorAll('.step:not(.sigue)')];
 function animBars(s){s.querySelectorAll('.br').forEach((b,k)=>setTimeout(()=>b.querySelector('.f').style.width=(parseFloat(b.dataset.v)/parseFloat(b.parentNode.dataset.max)*100)+'%',250+k*90))}
 function resetBars(s){s.querySelectorAll('.br .f').forEach(f=>f.style.width='0')}
 const gt=k=>(GUION[k]&&GUION[k].texto)||'';

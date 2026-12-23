@@ -45,7 +45,7 @@ function interior(tipo, b, ctx, h) {
         ? h.svgColoreado({ motivo: b.motivo, archivo: b.imagen ?? b.src, color: b.color, forzar: b.forzar }, ctx)
         : b.imagen ?? b.src;
       if (!src) throw new Error(`${ctx}: el bloque "imagen" necesita "imagen" o "motivo"`);
-      const fig = COMPONENTES.imagen({ src, alto: b.alto_imagen, pie: b.pie, alt: b.alt });
+      const fig = COMPONENTES.imagen({ src, alto: b.alto_imagen ?? (b.motivo ? 200 : undefined), pie: b.pie, alt: b.alt });
       // Un SVG es un dibujo, no una captura: va sin marco ni sombra.
       return /^data:|\.svg$/i.test(src) && b.marco !== true && (b.motivo || b.color) ? fig.replace('class="shot"', 'class="dibujo"') : fig;
     }
@@ -68,11 +68,14 @@ function celda(b, ctx, h, grupo) {
   if (entrada && !ENTRADAS.includes(entrada)) throw new Error(`${ctx}: animacion "${entrada}" desconocida (${ENTRADAS.join(', ')})`);
   if (o.mover && !MOVIMIENTOS.includes(o.mover)) throw new Error(`${ctx}: mover "${o.mover}" desconocido (${MOVIMIENTOS.join(', ')})`);
   // Las fichas, textos y código llevan caja por defecto; el resto ya trae la suya o va suelto.
+  if (o.color != null && !h.colores.includes(o.color)) {
+    throw new Error(`${ctx}: color desconocido "${o.color}" (usa un nombre de la paleta: ${h.colores.join(', ')}; los propios se definen en tema.colores)`);
+  }
   const caja = o.caja ?? ['ficha', 'texto', 'codigo', 'cifra'].includes(tipo);
   const clases = ['cel', `b-${tipo}`];
   if (caja) clases.push('card', o.color ? `tone-${o.color}` : '');
   if (entrada) clases.push(`in-${entrada}`);
-  if (grupo) clases.push('step', grupo.primero ? '' : 'seg');
+  if (grupo) clases.push('step', grupo.primero ? '' : 'sigue');
   const estilo = [
     o.ancho ? `grid-column:span ${Number(o.ancho)}` : '',
     o.alto ? `grid-row:span ${Number(o.alto)}` : '',

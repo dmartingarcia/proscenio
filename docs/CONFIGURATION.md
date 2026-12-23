@@ -383,11 +383,11 @@ bloques:
 |---|---|---|
 | `ancho` | number | columns it spans |
 | `alto` | number | rows it spans |
-| `color` | [colour name](#theme-and-colours) | tints card and icon |
+| `color` | [colour name](#theme-and-colours), not a hex | tints card and icon |
 | `alinear` | `izquierda`, `centro`, `derecha` | text alignment |
 | `caja` | `true`, `false` | card around it (on by default for `ficha`, `texto`, `codigo`, `cifra`) |
 | `animacion` | `subir`, `zoom`, `izquierda`, `derecha`, `aparecer` | entrance |
-| `mover` | `flotar`, `girar`, `latir` | looping motion (float, spin, pulse) |
+| `mover` | `flotar`, `girar`, `latir` | looping motion (float, spin, pulse); `girar` on a card spins only its icon |
 
 `subir` rises, `izquierda` and `derecha` slide in from that side, `aparecer` fades.
 
@@ -606,6 +606,6 @@ Run them with `node bin/proscenio.mjs …`, or `npm link` once to get the `prosc
 
 ## Errors
 
-The build stops and says where the problem is (file, or position in `deck.yml`) for: unknown slide type, block, icon, motif, scene, preset, animation or motion; a missing SVG file; a data block without `items`; and `pasos` as a list outside a grid. Messages are in Spanish.
+The build stops and says where the problem is (file, or position in `deck.yml`) for: unknown slide type, block, icon, motif, scene, preset, block colour, animation or motion; a missing SVG file; a data block without `items`; and `pasos` as a list outside a grid. Messages are in Spanish.
 
 Missing images and videos are not detected: check them in the browser.

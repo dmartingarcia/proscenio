@@ -23,9 +23,10 @@
 @keyframes in-izquierda{from{opacity:0;transform:translateX(-90px)}}
 @keyframes in-derecha{from{opacity:0;transform:translateX(90px)}}
 @keyframes in-aparecer{from{opacity:0}}
-.mv-flotar>:not(.fig),.mv-flotar>.fig>img{animation:mv-flotar 4s ease-in-out infinite}
-.mv-girar>:not(.fig),.mv-girar>.fig>img{animation:mv-girar 14s linear infinite}
-.mv-latir>:not(.fig),.mv-latir>.fig>img{animation:mv-latir 1.8s ease-in-out infinite}
+.mv-flotar:not(:has(>.fig)),.mv-flotar>.fig>img{animation:mv-flotar 4s ease-in-out infinite}
+.mv-girar>.ib,.mv-girar>.fig>img{animation:mv-girar 14s linear infinite}
+.mv-girar:not(:has(>.ib,>.fig)){animation:mv-girar 14s linear infinite}
+.mv-latir:not(:has(>.fig)),.mv-latir>.fig>img{animation:mv-latir 1.8s ease-in-out infinite}
 @keyframes mv-flotar{50%{transform:translateY(-18px)}}
 @keyframes mv-girar{to{transform:rotate(360deg)}}
 @keyframes mv-latir{50%{transform:scale(1.08)}}

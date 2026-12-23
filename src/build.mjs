@@ -242,7 +242,7 @@ function slide(fm, cuerpo, deck, ctx, fuente) {
     html = `<div class="col grow center quote">${kicker}<blockquote>${inline(fm.cita)}</blockquote>${fm.autor ? `<p class="mut">${inline(fm.autor)}</p>` : ''}${extra}</div>`;
   } else if (tipo === 'grid') {
     const svgColoreado = (o, c) => dataSvg(leerSvg(CTX.dir, deck, o, CTX.tema, c));
-    html = `${kicker}${h2}${centro(grid(fm, ctx, { svgColoreado }) + extra)}`;
+    html = `${kicker}${h2}${centro(grid(fm, ctx, { svgColoreado, colores: [...Object.keys(paleta(CTX.tema)), ...Object.keys(ALIAS)] }) + extra)}`;
   } else if (tipo === 'video') {
     html = `${h2 ? kicker + h2 : ''}${centro(DATOS_FM.video(fm) + extra)}`;
   } else if (tipo === 'dividido') {

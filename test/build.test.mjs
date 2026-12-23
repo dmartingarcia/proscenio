@@ -122,7 +122,7 @@ diapositivas:
 `)();
   assert.match(html, /t-grid/);
   assert.equal(html.match(/class="cel b-texto card step" data-g="0"/g).length, 1);
-  assert.equal(html.match(/class="cel b-texto card step seg" data-g="0"/g).length, 1);
+  assert.equal(html.match(/class="cel b-texto card step sigue" data-g="0"/g).length, 1);
 });
 
 test('ver_yaml añade el YAML de la diapositiva como último paso', () => {
@@ -157,4 +157,15 @@ test('los ejemplos de docs/CONFIGURATION.md se construyen', () => {
     }
     assert.doesNotThrow(() => construir(dir, path.join(dir, 'dist')), yaml);
   }
+});
+
+test('un color que no está en la paleta para la construcción', () => {
+  for (const color of ['rosa', '"#ff0000"']) {
+    assert.throws(mini(`titulo: x\ndiapositivas:\n  - { bloques: [ { texto: a, color: ${color} } ] }\n`), /color desconocido/);
+  }
+});
+
+test('las clases de la rejilla no chocan con las de la línea de tiempo', () => {
+  const html = mini('titulo: x\ndiapositivas:\n  - { pasos: [ [ { texto: a }, { texto: b } ] ] }\n')();
+  assert.doesNotMatch(html, /class="cel [^"]*\bseg\b/);
 });
