@@ -1,0 +1,8 @@
+# Rejilla de bloques. "bloques" se ven siempre; cada entrada de "pasos" aparece con →.
+titulo: Con **bloques**
+columnas: 3
+bloques:
+  - { icono: file, titulo: Primero, texto: Se ve desde el principio }
+pasos:
+  - - { icono: cpu, color: coral, titulo: Segundo, texto: "Aparece con →" }
+  - - { icono: check, color: ok, titulo: Tercero, texto: "Y este después", animacion: zoom }

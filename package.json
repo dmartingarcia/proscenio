@@ -2,7 +2,7 @@
   "name": "proscenio",
   "version": "0.1.0",
   "type": "module",
-  "description": "Presentaciones en HTML a partir de markdown y YAML",
+  "description": "Slide decks written in YAML and Markdown, with a presenter console",
   "bin": {
     "proscenio": "bin/proscenio.mjs"
   },
@@ -17,5 +17,23 @@
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"
+  },
+  "keywords": [
+    "slides",
+    "presentation",
+    "yaml",
+    "markdown",
+    "presenter",
+    "docker"
+  ],
+  "license": "MIT",
+  "author": "David Martin Garcia",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dmartingarcia/proscenio.git"
+  },
+  "homepage": "https://github.com/dmartingarcia/proscenio#readme",
+  "engines": {
+    "node": ">=22"
   }
 }

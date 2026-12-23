@@ -10,7 +10,7 @@ const ejemplo = path.resolve('example');
 test('el ejemplo se construye con todos los tipos y las salidas extra', () => {
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-'));
   const r = construir(ejemplo, salida);
-  assert.equal(r.diapositivas, 21);
+  assert.equal(r.diapositivas, 22);
   const html = fs.readFileSync(path.join(salida, 'index.html'), 'utf8');
   for (const t of TIPOS) assert.match(html, new RegExp(`t-${t}`), t);
   for (const f of ['guion.json', 'guion.srt', 'guion.vtt', 'assets/logo.svg']) assert.ok(fs.existsSync(path.join(salida, f)), f);
@@ -101,5 +101,60 @@ test('la plantilla de proscenio init se construye', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-'));
   const destino = path.join(dir, 'nueva');
   fs.cpSync(path.resolve('plantilla'), destino, { recursive: true });
-  assert.equal(construir(destino, path.join(destino, 'dist')).diapositivas, 4);
+  assert.equal(construir(destino, path.join(destino, 'dist')).diapositivas, 5);
+});
+
+const mini = (deck) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-'));
+  fs.writeFileSync(path.join(dir, 'deck.yml'), deck);
+  return () => { construir(dir, path.join(dir, 'dist')); return fs.readFileSync(path.join(dir, 'dist', 'index.html'), 'utf8'); };
+};
+
+test('una charla entera en deck.yml, con pasos agrupados en la rejilla', () => {
+  const html = mini(`titulo: x
+diapositivas:
+  - titulo: y
+    bloques:
+      - { icono: cpu, titulo: fijo }
+    pasos:
+      - - { texto: a }
+        - { texto: b }
+`)();
+  assert.match(html, /t-grid/);
+  assert.equal(html.match(/class="cel b-texto card step" data-g="0"/g).length, 1);
+  assert.equal(html.match(/class="cel b-texto card step seg" data-g="0"/g).length, 1);
+});
+
+test('ver_yaml añade el YAML de la diapositiva como último paso', () => {
+  const html = mini('titulo: x\nver_yaml: true\ndiapositivas:\n  - { titulo: y, bloques: [ { texto: hola } ] }\n')();
+  assert.match(html, /class="fuente-yaml step"/);
+});
+
+test('un icono o una animación desconocidos dan un error que dice dónde', () => {
+  assert.throws(mini('titulo: x\ndiapositivas:\n  - { bloques: [ { icono: nada } ] }\n'), /diapositivas\[1\] bloques\[1\].*nada/);
+  assert.throws(mini('titulo: x\ndiapositivas:\n  - { bloques: [ { texto: a, animacion: salto } ] }\n'), /salto/);
+});
+
+test('el catálogo y sus ejemplos se construyen', () => {
+  const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-'));
+  assert.equal(construir(path.resolve('catalogo'), salida).diapositivas, 9);
+});
+
+test('los ejemplos de docs/CONFIGURATION.md se construyen', () => {
+  const doc = fs.readFileSync('docs/CONFIGURATION.md', 'utf8');
+  const ejemplos = [...doc.matchAll(/<!-- (slide|deck) -->\n```yaml\n([\s\S]*?)\n```/g)];
+  assert.ok(ejemplos.length > 20, `solo ${ejemplos.length} ejemplos`);
+  for (const [, clase, yaml] of ejemplos) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proscenio-doc-'));
+    fs.cpSync(path.resolve('catalogo/assets'), path.join(dir, 'assets'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'slides'));
+    if (clase === 'slide') {
+      fs.writeFileSync(path.join(dir, 'deck.yml'), 'titulo: x\n');
+      fs.writeFileSync(path.join(dir, 'slides', 'a.yml'), yaml);
+    } else {
+      fs.writeFileSync(path.join(dir, 'deck.yml'), yaml);
+      if (!yaml.includes('diapositivas:')) fs.writeFileSync(path.join(dir, 'slides', 'a.yml'), 'titulo: x\n');
+    }
+    assert.doesNotThrow(() => construir(dir, path.join(dir, 'dist')), yaml);
+  }
 });

@@ -1,309 +1,234 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="proscenio" width="100%">
+  <img src="docs/banner.svg" alt="proscenio: slide decks with a presenter console, written in markdown and YAML" width="100%">
 </p>
-
-> El **proscenio** es la franja del escenario que queda por delante del telón, la más cercana al público. Esto es lo mismo para tus diapositivas: tú escribes el guion, proscenio monta el escenario.
-
-Cada diapositiva es un fichero de texto. La charla entera es una carpeta que cabe en git, se revisa en un *pull request* y no se corrompe nunca. Sale un HTML estático con **consola de presentador**, reloj elástico, notas, voz en off, subtítulos y fondos animados.
 
 <p align="center">
-  <img src="docs/galeria/portada.jpg" width="49%">
-  <img src="docs/galeria/barras.jpg" width="49%">
+  <a href="https://github.com/dmartingarcia/proscenio/actions/workflows/test.yml"><img src="https://github.com/dmartingarcia/proscenio/actions/workflows/test.yml/badge.svg" alt="tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2fe0cf" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/node-%E2%89%A5%2022-2fe0cf" alt="Node 22+">
+  <img src="https://img.shields.io/badge/docker-ready-2fe0cf" alt="Docker ready">
 </p>
 
-## Empieza en 30 segundos
+<p align="center">
+  <b>Write your talk in YAML. Get an animated deck with a presenter console.</b><br>
+  No HTML, no JavaScript, no slide editor.
+</p>
+
+<p align="center">
+  <img src="docs/demo.gif" alt="A deck revealing grid steps, animations and backgrounds" width="80%">
+</p>
+
+The **proscenium** is the strip of stage in front of the curtain, the closest to the audience. Same idea here: you write the script, proscenio builds the stage.
+
+## Why
+
+- **Plain text.** A talk is a folder that lives in git and gets reviewed in pull requests.
+- **Layouts without CSS.** Put cards, numbers, charts and pictures on a [grid](#the-grid), and reveal them step by step.
+- **Your look.** Five colour presets, your own named colours, animated backgrounds made from your SVGs.
+- **Made for speaking.** Presenter console, elastic clock, speaker notes, subtitles and voice-over.
+- **Static output.** One `dist/` folder for any web host.
+
+> **Language:** configuration keys (`titulo`, `bloques`…), presenter UI and error messages are in **Spanish**. Your content can be in any language, and every key is explained in English in the [configuration reference](docs/CONFIGURATION.md). There is a short [glossary](#glossary) below.
+
+## Quick start
+
+With Docker:
 
 ```bash
-git clone <este-repo> proscenio && cd proscenio
+git clone https://github.com/dmartingarcia/proscenio.git
+cd proscenio
+make catalogo
+```
+
+Without Docker (Node 22+):
+
+```bash
 npm install
-npm run dev            # http://localhost:4321  (se reconstruye al guardar)
+node bin/proscenio.mjs dev catalogo
 ```
 
-¿Sin Node? Solo Docker:
+Open **http://localhost:4321** and press `→`. This is the **catalog**: every slide shows a feature, and one more `→` reveals the YAML behind it.
+
+## Your first talk
 
 ```bash
-make up                # http://localhost:4321
+make nueva DECK=../my-talk     # new deck from the template (empty folder)
+make up    DECK=../my-talk     # http://localhost:4321
 ```
 
-Tu propia charla:
+<details>
+<summary>The same with Node</summary>
 
 ```bash
-node bin/proscenio.mjs init ../mi-charla
-node bin/proscenio.mjs dev  ../mi-charla
+node bin/proscenio.mjs init ../my-talk
+node bin/proscenio.mjs dev  ../my-talk
 ```
+</details>
 
-| Qué | Dónde |
-|---|---|
-| Vista del público | `http://localhost:4321/` |
-| Consola del presentador | `http://localhost:4321/?presentador` (se sincronizan solas) |
-| Ayuda de teclas | tecla `?` |
-
-## Anatomía de una charla
-
-```
-mi-charla/
-├── deck.yml              ← tema, fondos, logo, pie…
-├── slides/
-│   ├── 01-portada.md     ← una diapositiva por fichero (se ordenan por nombre)
-│   ├── 02-problema.md
-│   └── …
-└── assets/               ← imágenes, vídeos, SVG propios
-```
-
-Una diapositiva es un front matter YAML más markdown opcional debajo:
-
-```markdown
----
-tipo: kpis
-kicker: El problema
-titulo: Clasificar a mano **no escala**
-pasos: true
-minutos: 0.5
-notas: |
-  Lo que dirás. Alimenta las notas, la voz y los subtítulos.
-items:
-  - { valor: "12.480", etiqueta: Incidencias al mes }
-  - { valor: "6 min",  etiqueta: De media por incidencia }
-  - { valor: "38 %",   etiqueta: Reasignadas por error, color: coral }
----
-
-Exige conocimiento del producto -> [cuello de botella]{.marca-aviso}.
-```
-
-`**negrita**` en un título se pinta con el degradado del tema. `->` es una flecha. `:check:` es un icono. `[texto]{.marca-aviso}` es un rotulador.
-
-## Tipos de diapositiva
-
-`node bin/proscenio.mjs tipos` los lista. Todos aceptan `kicker`, `titulo`, `minutos`, `notas`, `fondo`, `imagen_fondo`, `pasos` y un cuerpo markdown.
-
-| `tipo` | Para qué | Datos |
-|---|---|---|
-| `portada`, `cierre` | Abrir y cerrar | `subtitulo`, `izquierda`, `derecha` (markdown) |
-| `seccion` | Separar partes | `subtitulo` |
-| `contenido` | Markdown libre: listas, tablas, código, citas | el cuerpo |
-| `columnas` | Texto en paralelo | cuerpo con `::: columnas` y `\|\|\|` entre columnas |
-| `tarjetas` | Cuadros de igual altura | `items: [{icono, color, titulo, texto, lista, alinear}]`, `cols` |
-| `kpis` | Cifras grandes que cuentan al aparecer | `items: [{valor, etiqueta, nota, color}]` |
-| `comparar` | Dos enfoques con sus cifras | `items: [{icono, titulo, subtitulo, cifras, texto, lista}]` |
-| `barras` | Ranking animado | `items: [{etiqueta, sub, valor, texto, destacar}]`, `max` |
-| `flujo` | Piezas unidas por flechas con rótulo | `items: [{icono, color, titulo, texto, enlace}]` |
-| `dividido` | Dos componentes lado a lado | `lado_a`, `lado_b`, `proporcion: [1, 1.2]` |
-| `imagen` | Captura o ilustración | `imagen: {src, alto, pie}` |
-| `video` | Vídeo que arranca solo | `src`, `poster` |
-| `cita` | Frase grande | `cita`, `autor` |
-
-<p align="center">
-  <img src="docs/galeria/kpis.jpg" width="32%">
-  <img src="docs/galeria/tarjetas.jpg" width="32%">
-  <img src="docs/galeria/flujo.jpg" width="32%">
-  <img src="docs/galeria/dividido.jpg" width="32%">
-  <img src="docs/galeria/comparar.jpg" width="32%">
-  <img src="docs/galeria/imagen.jpg" width="32%">
-</p>
-
-El lado de un `dividido` es `{componente: texto, texto: "markdown"}` o cualquier componente de la lista siguiente con sus datos.
-
-### Componentes dentro del cuerpo
-
-Cualquier tipo admite bloques `::: nombre` con YAML dentro, para mezclar a tu gusto:
-
-```markdown
-::: destacado
-titulo: Justifica + Resume = Explicabilidad
-texto: Cada propuesta se puede auditar en segundos.
-paso: true
-:::
-
-::: chips
-- Enrutar al equipo adecuado
-- { texto: Medir tiempos, color: aviso }
-:::
-```
-
-Disponibles: `tarjetas`, `kpis`, `barras`, `flujo`, `comparar`, `chips`, `enlaces`, `imagen`, `video`, `destacado`, `columnas`. Atributos en la apertura: `::: tarjetas cols=2 pasos`.
-
-### Pasos
-
-`pasos: true` en la diapositiva revela los elementos de uno en uno con `→`. `pasos_texto: true` hace lo mismo con los párrafos del cuerpo. `paso: true` en un elemento lo revela individualmente.
-
-## Personalizar el aspecto
-
-Todo está en `deck.yml` y en los front matter. Nada de CSS.
-
-### Temas
-
-Cinco paletas listas: `tema.preset: oceano | violeta | atardecer | bosque | grafito`.
-
-<p align="center">
-  <img src="docs/temas/oceano.jpg" width="19%">
-  <img src="docs/temas/violeta.jpg" width="19%">
-  <img src="docs/temas/atardecer.jpg" width="19%">
-  <img src="docs/temas/bosque.jpg" width="19%">
-  <img src="docs/temas/grafito.jpg" width="19%">
-</p>
-
-Cambian también las escenas animadas del fondo, los iconos y los resaltados. Cualquier clave suelta pisa el preset:
+A whole talk can be a single `deck.yml`:
 
 ```yaml
+titulo: My talk
 tema:
   preset: violeta
-  acento: "#a78bfa"       # color principal (kicker, degradados, bordes)
-  acento2: "#f0abfc"      # segundo tono del degradado
-  acento3: "#fbcfe8"      # tercer tono
-  aviso: "#fbbf24"        # ámbar: enfatizar
-  ok: "#4ade80"
-  error: "#fb7185"
-  fondo: "#0b0618"        # degradado de fondo: fondo -> fondo2
-  fondo2: "#1b1040"
-  texto: "#f8f7ff"
-  suave: "#c4bde6"        # texto secundario
-  fuente: Inter           # cualquier familia de Google Fonts
-  fuentes_url: ""         # vacío = sin red, usa la fuente del sistema
+diapositivas:
+  - tipo: portada
+    titulo: Hello, **world**
+    subtitulo: My first talk
+  - titulo: Three ideas
+    columnas: 3
+    pasos:
+      - { icono: zap, titulo: Fast }
+      - { icono: lock, titulo: Private }
+      - { icono: chart, titulo: Measured }
 ```
 
-### Colores propios
+Or one file per slide in `slides/`, as YAML or as Markdown with front matter. The deck rebuilds when you save; reload the browser.
+
+## The grid
+
+`bloques` are visible from the start. Each entry in `pasos` appears on the next `→`.
+
+<img src="docs/galeria/pasos.jpg" alt="Three cards revealed one per click" width="100%">
+
+```yaml
+titulo: Steps, **one per click**
+columnas: 3
+bloques:
+  - { texto: "Visible from the start. Press **→**.", ancho: 3 }
+pasos:
+  - { icono: search, titulo: Step 1, texto: Data comes in }
+  - { icono: cpu, color: lila, titulo: Step 2, texto: It gets processed }
+  - - { icono: check, color: ok, titulo: Step 3, texto: It leaves reviewed }
+    - { texto: One step can bring several blocks, caja: false }
+```
+
+Mix any component, span columns and rows, and animate each block:
+
+<p align="center">
+  <img src="docs/galeria/componentes.jpg" alt="Bar chart, code, flow diagram and chips in one grid" width="49%">
+  <img src="docs/galeria/animaciones.jpg" alt="Entrance and looping animations" width="49%">
+</p>
+
+```yaml
+- { motivo: estrella, color: aviso, mover: girar }        # a bundled shape, spinning
+- { imagen: assets/logo.svg, color: coral, mover: flotar } # your SVG, tinted, floating
+- { valor: "38 %", etiqueta: fewer errors, animacion: zoom }
+```
+
+## Ready-made slides
+
+For common layouts, pick a `tipo` and give it data: `portada`, `seccion`, `contenido`, `columnas`, `tarjetas`, `kpis`, `comparar`, `barras`, `flujo`, `dividido`, `imagen`, `video`, `cita`, `cierre`. [Each one with an example →](docs/CONFIGURATION.md#slide-types)
+
+<p align="center">
+  <img src="docs/galeria/kpis.jpg" width="32%" alt="Big numbers">
+  <img src="docs/galeria/tarjetas.jpg" width="32%" alt="Cards">
+  <img src="docs/galeria/flujo.jpg" width="32%" alt="Flow">
+  <img src="docs/galeria/barras.jpg" width="32%" alt="Bar ranking">
+  <img src="docs/galeria/comparar.jpg" width="32%" alt="Comparison">
+  <img src="docs/galeria/imagen.jpg" width="32%" alt="Screenshot slide">
+</p>
+
+A complete 22-slide talk lives in [example/](example/).
+
+## Colours and backgrounds
 
 ```yaml
 tema:
+  preset: oceano              # oceano | violeta | atardecer | bosque | grafito
   colores:
-    coral: "#ff7a59"
-    lila: "#b69cff"
-```
-
-Un color propio sirve en todas partes por su nombre: `color: coral` en tarjetas, iconos, chips, nodos y cifras, y en el texto como `[x]{.coral}`. Los de la paleta (`acento`, `aviso`, `ok`, `error`) funcionan igual. Atajos antiguos: `a` (aviso), `o` (ok), `b` (error), `c` (acento), `amb`, `bad`.
-
-### Resaltar letras
-
-| Escribes | Resultado |
-|---|---|
-| `[x]{.aviso}` o `[x]{.coral}` | texto en ese color |
-| `[x]{.marca-aviso}` | subrayado grueso, como un rotulador |
-| `[x]{.fondo-coral}` | fondo relleno |
-| `[x]{#ff66cc}` | cualquier hex |
-| `[x]{.grad}` · `{.mut}` · `{.negrita}` | degradado · atenuado · negrita |
-| `[x]{.coral .negrita}` | combinadas |
-
-<p align="center"><img src="docs/galeria/marcas.jpg" width="60%"></p>
-
-### Fondos animados
-
-Cada diapositiva elige sus escenas con `fondo: [escena, …]`; `deck.yml` fija las de por defecto. Hay ocho integradas: `ecg`, `cross`, `codes`, `molecules`, `docs`, `pills`, `cells`, `net`. `codes` usa tus propias palabras:
-
-```yaml
-fondo:
-  por_defecto: [hexagonos, cross]
-  palabras: [ACCESO, FACTURACIÓN, VPN]
-  imagen: assets/fondo.jpg      # imagen detrás de todo (opcional)
-  opacidad: 0.5                 # intensidad de la animación
-  desenfoque: 3.5               # px
-```
-
-### Fondos con tus SVG, y el color que quieras
-
-Define escenas nuevas a partir de un motivo SVG. Se dibujan como partículas que flotan, caen, derivan o titilan, en el color que digas:
-
-```yaml
+    coral: "#ff7a59"          # use it anywhere: color: coral, [text]{.coral}
 fondos:
-  hexagonos:
-    motivo: hexagono          # uno de los incluidos…
-    color: acento             # nombre de la paleta, un color propio o un hex
-    modo: deriva              # flotar | caer | deriva | fijo
-    cantidad: 12
-    tamano: [50, 120]
-    opacidad: 0.22
-  tickets:
-    archivo: assets/fondos/ticket.svg     # …o tu propio SVG
-    color: lila
-    modo: flotar
+  rain: { motivo: gota, color: coral, modo: caer, cantidad: 30 }
+fondo:
+  por_defecto: [rain]
 ```
 
-Tu SVG debe usar `currentColor` donde quieras que entre el color (si no, añade `forzar: true` y se repintan todos sus `fill`/`stroke`). Luego se usan por nombre: `fondo: [tickets, hexagonos]`.
+<p align="center">
+  <img src="docs/temas/oceano.jpg" width="19%" alt="oceano">
+  <img src="docs/temas/violeta.jpg" width="19%" alt="violeta">
+  <img src="docs/temas/atardecer.jpg" width="19%" alt="atardecer">
+  <img src="docs/temas/bosque.jpg" width="19%" alt="bosque">
+  <img src="docs/temas/grafito.jpg" width="19%" alt="grafito">
+</p>
 
-Motivos incluidos: `hexagono`, `estrella`, `circulo`, `cruz`, `rombo`, `hoja`, `gota`, `rayo`, `onda`, `malla`, `puntos`, `topografia`.
+<img src="docs/galeria/fondos.jpg" alt="Animated particles and an SVG watermark" width="100%">
 
-También puedes poner un SVG (o una foto) fijo como fondo de **una** diapositiva:
+Eight animated scenes are built in, twelve SVG motifs can become particles, and any slide can have its own photo or SVG behind it. [Backgrounds →](docs/CONFIGURATION.md#backgrounds)
 
-```yaml
-imagen_fondo:
-  motivo: topografia          # o archivo: assets/foto.jpg
-  color: acento
-  opacidad: 0.1
-  ajuste: cover               # cover | contain | 240px
-  repetir: false
-```
+## Presenting
 
-## Modo presentador
+Open `/` on the projector and `/?presentador` on your screen, in the same browser: they stay in sync.
 
-| Tecla | Hace |
+| Key | Action |
 |---|---|
-| `→` `Espacio` / `←` | siguiente (revela pasos) / anterior |
-| `1`-`9`, `Inicio`, `Fin` | saltar |
-| `E` | modo editor en la vista del público: reloj, notas y voz |
-| `N` · `T` | notas del orador · línea de tiempo |
-| `S` · `R` | pausar / reiniciar el reloj |
-| `V` · `C` | voz en off · subtítulos |
-| `P` · `F` | play/pausa del vídeo · pantalla completa |
+| `→` `Space` / `←` | next or reveal / back |
+| `1`-`9`, `Home`, `End` | jump |
+| `N` · `T` | notes · timeline |
+| `S` · `R` | pause · reset the clock |
+| `V` · `C` | voice-over · subtitles |
+| `P` · `F` | video play/pause · full screen |
+| `E` | editor mode on the audience view |
+| `?` | help |
 
-La consola del presentador (`?presentador`) y la vista del público van sincronizadas en el mismo navegador. El reloj es **elástico**: cada diapositiva tiene un presupuesto de tiempo (`minutos`) y, si te pasas o te adelantas, las siguientes se acortan o se alargan. Las `notas` alimentan la voz en off (voces del sistema) y los subtítulos.
+Give each slide `minutos` and `notas`. The clock is elastic: if you run over, the remaining slides shrink.
+
+## Publishing
+
+```bash
+make build-deck DECK=../my-talk        # or: node bin/proscenio.mjs build ../my-talk
+```
+
+Upload `my-talk/dist/` to any static host. Alongside `index.html` you get the script and subtitles (`guion.json`, `.srt`, `.vtt`).
+
+> ⚠️ Speaker notes are included in the published files. Do not put anything private in `notas`.
 
 ## Docker
 
-Sin instalar Node: solo hace falta Docker.
-
-```bash
-make up                       # construye la imagen y sirve example en http://localhost:4321
-make up DECK=../mi-charla     # sirve otra charla (carpeta con deck.yml)
-make up PORT=8080             # otro puerto
-make nueva DECK=../mi-charla  # crea una charla nueva desde la plantilla
-make build-deck               # genera $(DECK)/dist estático
-make test                     # tests dentro del contenedor
-make logs · make down · make clean
-make help                     # todos los comandos
-```
-
-La charla se monta como volumen: editas los `.md` y el `deck.yml` en tu editor y se reconstruye al momento (recarga el navegador). Sin make: `docker compose up --build`.
-
-## Qué sale
-
-`proscenio build mi-charla` deja en `mi-charla/dist/`:
-
-- `index.html`: la presentación, autocontenida salvo `assets/` y la fuente de Google.
-- `assets/`: copia de tus recursos.
-- `guion.json`, `guion.srt`, `guion.vtt`: guion, subtítulos y tiempos, generados desde `notas` y `minutos`.
-
-Súbelo a cualquier hosting estático. Por defecto lleva `noindex`; `noindex: false` en `deck.yml` lo quita.
-
-## Referencia de `deck.yml`
-
-| Clave | Qué hace |
+| Command | Does |
 |---|---|
-| `titulo`, `pie`, `idioma` | pestaña, pie de cada diapositiva, idioma HTML |
-| `logo`, `favicon` | rutas dentro de `assets/` |
-| `diapositivas` | lista de ficheros para fijar el orden (por defecto, alfabético) |
-| `minutos_por_defecto` | duración si una diapositiva no define `minutos` |
-| `tema` | `preset`, colores y fuente (arriba), `colores: {nombre: hex}` |
-| `fondo` | escenas por defecto, `palabras`, `imagen`, `opacidad`, `desenfoque` |
-| `fondos` | escenas nuevas a partir de SVG (arriba) |
-| `canal`, `noindex`, `carpeta`, `assets` | avanzado |
+| `make up [DECK=…] [PORT=…]` | serve a deck (default: `example/`) |
+| `make catalogo` | serve the catalog |
+| `make nueva DECK=…` | scaffold a deck |
+| `make build-deck DECK=…` | static build |
+| `make test` | run the tests in the container |
+| `make logs` · `down` · `clean` | logs · stop · remove container, image and `dist/` |
 
-Los errores dicen el fichero y la clave: un `tipo` o un `preset` que no existen, un `motivo` o una escena de fondo sin definir, o un color de fondo que no está en la paleta paran la construcción con un mensaje claro.
+The deck folder is mounted as a volume, so you edit on your machine.
 
-## Desarrollo
+<details>
+<summary>Troubleshooting</summary>
+
+- **`SELF_SIGNED_CERT_IN_CHAIN` while building:** your network inspects TLS. On macOS run `make certs` once; elsewhere `NPM_CA=/path/to/ca.pem make up`.
+- **Linux:** the container runs as root, so `dist/` inside your deck is owned by root.
+- **Changes do not show:** reload the browser; check `make logs` for a build error.
+</details>
+
+## Glossary
+
+| Spanish | English | Spanish | English |
+|---|---|---|---|
+| `diapositivas` | slides | `bloques` / `pasos` | blocks / steps |
+| `tipo` | type | `columnas` | columns |
+| `titulo` / `subtitulo` | title / subtitle | `ancho` / `alto` | width / height |
+| `texto` | text | `icono` | icon |
+| `notas` | speaker notes | `valor` / `etiqueta` | value / label |
+| `minutos` | minutes | `tema` / `colores` | theme / colours |
+| `fondo` | background | `portada` / `cierre` | cover / closing |
+
+## Contributing
 
 ```bash
-npm test               # construye el ejemplo y las plantillas, y comprueba las salidas
-make capturas          # regenera docs/galeria y docs/temas (necesita Chrome)
+npm test           # builds the example, template, catalog and documentation snippets
+make capturas      # regenerates screenshots (needs Chrome)
 ```
 
-`example/` es una charla completa de 21 diapositivas que usa todos los tipos: es a la vez la documentación viva y el banco de pruebas.
+Known limits: Spanish-only keys and UI, Spanish number format in animated counters, Spanish voices for voice-over, no PDF export, and the grid does not shrink overflowing content. Issues and pull requests are welcome.
 
-## Límites conocidos
+## Origin
 
-- La interfaz del modo presentador (botones, ayuda) está en español.
-- Los contadores animados usan el formato numérico español (`12.480`, `0,81`).
-- Sin exportación a PDF por ahora.
-- La fuente se pide a Google Fonts; con `fuentes_url: ""` usa la del sistema.
+It started as the slides for a bachelor's thesis defence: a single 800-line HTML file. This is that presentation, without the thesis.
 
-## Origen
+## License
 
-Nació para defender un Trabajo Fin de Grado con una presentación que era un único HTML de 800 líneas. Esto es esa presentación, sin el TFG.
+[MIT](LICENSE)

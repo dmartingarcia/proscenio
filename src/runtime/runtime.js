@@ -56,7 +56,7 @@ function counter(el){if(el._c===undefined)el._c=parseEs(el.textContent);const c=
     el.textContent=c.pre+v.toLocaleString('es-ES',{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})+c.suf;
     if(k<1)requestAnimationFrame(f);else el.textContent=el.dataset.final})(t0)}
 
-const steps=s=>[...s.querySelectorAll('.step')];
+const steps=s=>[...s.querySelectorAll('.step:not(.seg)')];
 function animBars(s){s.querySelectorAll('.br').forEach((b,k)=>setTimeout(()=>b.querySelector('.f').style.width=(parseFloat(b.dataset.v)/parseFloat(b.parentNode.dataset.max)*100)+'%',250+k*90))}
 function resetBars(s){s.querySelectorAll('.br .f').forEach(f=>f.style.width='0')}
 const gt=k=>(GUION[k]&&GUION[k].texto)||'';
@@ -70,9 +70,9 @@ function go(n,keep){
   if(i!==n){spent[i]+=Math.max(0,elapsed-slideE0);visited[i]=true}
   i=n;
   s.querySelectorAll('video[data-auto]').forEach(v=>{if(!keep)v.currentTime=0;v.play().catch(()=>{})});
-  steps(s).forEach(e=>e.classList.toggle('show',!!keep));
+  s.querySelectorAll('.step').forEach(e=>e.classList.toggle('show',!!keep&&!e.classList.contains('fuente-yaml')));
   if(s.querySelector('.br')){resetBars(s);animBars(s)}
-  if(!keep)s.querySelectorAll('.big').forEach(el=>{if(!steps(s).includes(el.closest('.step')))counter(el)});
+  if(!keep)s.querySelectorAll('.big').forEach(el=>{if(!el.closest('.step'))counter(el)});
   updNotes();
   slideE0=elapsed;sceneNow=SCENES[n]||[];if(voiceOn)narrate();else stopNarr()
   $('num').textContent=(n+1)+' / '+slides.length;
@@ -80,14 +80,16 @@ function go(n,keep){
   if(location.hash!=='#'+(n+1))history.replaceState(null,'','#'+(n+1));
   sync();
 }
-function reveal(e){e.classList.add('show');e.querySelectorAll('.big').forEach(counter);if(e.classList.contains('big'))counter(e)}
+const grupo=e=>e.dataset.g!=null?[...e.parentNode.querySelectorAll(':scope>.step[data-g="'+e.dataset.g+'"]')]:[e];
+const ocultar=e=>grupo(e).forEach(x=>x.classList.remove('show'));
+function reveal(e){grupo(e).forEach(x=>{x.classList.add('show');x.querySelectorAll('.big').forEach(counter);if(x.classList.contains('big'))counter(x)})}
 function start(){if(!running){running=true;last=performance.now()}}
 function next(){const s=slides[i],hidden=steps(s).filter(e=>!e.classList.contains('show'));
   if(!running&&elapsed===0){start();if(i===0)return}
   if(hidden.length){reveal(hidden[0]);sync();return}
   if(i<slides.length-1)go(i+1)}
 function prev(){const s=slides[i],shown=steps(s).filter(e=>e.classList.contains('show'));
-  if(shown.length){shown[shown.length-1].classList.remove('show');sync();return}
+  if(shown.length){ocultar(shown[shown.length-1]);sync();return}
   if(i>0)go(i-1,true)}
 
 /* ---------- voz en off + subtítulos + modo automático ---------- */
@@ -163,7 +165,7 @@ const post=m=>{if(bc&&!applying)bc.postMessage(m)};
 const shownCount=()=>steps(slides[i]).filter(e=>e.classList.contains('show')).length;
 const sync=()=>post({t:'st',i,shown:shownCount()});
 function applyState(n,shown){applying=true;try{if(n!==i)go(n);
-  steps(slides[i]).forEach((e,k)=>{if(k<shown){if(!e.classList.contains('show'))reveal(e)}else e.classList.remove('show')})}finally{applying=false}}
+  steps(slides[i]).forEach((e,k)=>{if(k<shown){if(!e.classList.contains('show'))reveal(e)}else ocultar(e)})}finally{applying=false}}
 if(bc)bc.onmessage=ev=>{const m=ev.data||{};
   if(m.t==='st')applyState(m.i,m.shown);
   else if(m.t==='sub'){sub.textContent=m.text||'';sub.classList.toggle('on',!!m.on&&!!m.text)}

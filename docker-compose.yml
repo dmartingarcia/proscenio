@@ -1,6 +1,9 @@
 services:
   proscenio:
-    build: .
+    build:
+      context: .
+      secrets:
+        - npm_ca
     image: proscenio
     ports:
       - "${PORT:-4321}:${PORT:-4321}"
@@ -9,3 +12,7 @@ services:
     volumes:
       - "${DECK:-./example}:/deck"
     command: ["dev", "/deck"]
+
+secrets:
+  npm_ca:
+    file: "${NPM_CA:-./docker/sin-ca.pem}"

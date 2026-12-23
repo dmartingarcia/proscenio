@@ -2,7 +2,13 @@ DECK ?= ./example
 PORT ?= 4321
 export DECK PORT
 
-.PHONY: help build up down logs build-deck test shell clean nueva capturas
+# Si existe .certs/ca.pem (ver "make certs") se usa al construir la imagen.
+ifneq (,$(wildcard .certs/ca.pem))
+NPM_CA ?= ./.certs/ca.pem
+export NPM_CA
+endif
+
+.PHONY: certs catalogo help build up down logs build-deck test shell clean nueva capturas
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -14,6 +20,13 @@ up: build ## Levanta el servidor en http://localhost:$(PORT) (segundo plano)
 	docker compose up -d
 	@echo "Público:     http://localhost:$(PORT)/"
 	@echo "Presentador: http://localhost:$(PORT)/?presentador"
+
+catalogo: ## Levanta el catálogo de ejemplos (cada diapositiva enseña su YAML)
+	$(MAKE) up DECK=./catalogo
+
+certs: ## (macOS, red con proxy TLS) exporta los certificados del sistema a .certs/ca.pem
+	mkdir -p .certs
+	security find-certificate -a -p /Library/Keychains/System.keychain > .certs/ca.pem
 
 down: ## Para y elimina el contenedor
 	docker compose down

@@ -5,6 +5,7 @@ import YAML from 'yaml';
 import { COMPONENTES, esDato, inline, titulo, markdown, svg } from './componentes.mjs';
 import { SIMBOLOS } from './iconos.mjs';
 import { TEMAS } from './temas.mjs';
+import { grid } from './grid.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const leer = (f) => fs.readFileSync(path.join(AQUI, 'runtime', f), 'utf8');
@@ -197,7 +198,7 @@ const DATOS_FM = {
   video: (fm) => COMPONENTES.video(fm.video ?? { src: fm.src, poster: fm.poster }),
 };
 
-export const TIPOS = ['portada', 'seccion', 'contenido', 'columnas', 'tarjetas', 'kpis', 'comparar', 'barras', 'flujo', 'dividido', 'imagen', 'video', 'cita', 'cierre'];
+export const TIPOS = ['portada', 'seccion', 'contenido', 'columnas', 'tarjetas', 'kpis', 'comparar', 'barras', 'flujo', 'dividido', 'imagen', 'video', 'cita', 'grid', 'cierre'];
 
 let CTX = null;
 
@@ -209,8 +210,17 @@ function lado(l, ctx) {
   return f(l.items ?? l.datos ?? l, l);
 }
 
-function slide(fm, cuerpo, deck, ctx) {
-  const tipo = fm.tipo ?? 'contenido';
+function fuenteYaml(fuente) {
+  const lineas = fuente.trim().split('\n');
+  const columnas = lineas.length > 28 ? 2 : 1;
+  const porColumna = Math.ceil(lineas.length / columnas) + 2;
+  const letra = Math.max(13, Math.min(26, Math.floor(820 / (porColumna * 1.4))));
+  return `<div class="fuente-yaml step"><small>Así se escribe</small><pre style="font-size:${letra}px;columns:${columnas}">${esc(fuente.trim()).replace(/>/g, '&gt;')}</pre></div>`;
+}
+
+function slide(fm, cuerpo, deck, ctx, fuente) {
+  const tipo = fm.tipo ?? (fm.bloques || Array.isArray(fm.pasos) ? 'grid' : 'contenido');
+  if (Array.isArray(fm.pasos) && tipo !== 'grid') throw new Error(`${ctx}: "pasos" como lista solo vale en el tipo "grid" (en "${tipo}" usa pasos: true)`);
   if (!TIPOS.includes(tipo)) throw new Error(`${ctx}: tipo "${tipo}" desconocido (${TIPOS.join(', ')})`);
   const extra = renderCuerpo(cuerpo, ctx, fm.pasos_texto);
   const kicker = fm.kicker ? `<div class="kicker">${inline(fm.kicker)}</div>` : '';
@@ -230,6 +240,9 @@ function slide(fm, cuerpo, deck, ctx) {
     html = `<div class="col grow center sec">${kicker}<h1>${titulo(fm.titulo)}</h1>${fm.subtitulo ? `<p class="subt">${inline(fm.subtitulo)}</p>` : ''}${extra}</div>`;
   } else if (tipo === 'cita') {
     html = `<div class="col grow center quote">${kicker}<blockquote>${inline(fm.cita)}</blockquote>${fm.autor ? `<p class="mut">${inline(fm.autor)}</p>` : ''}${extra}</div>`;
+  } else if (tipo === 'grid') {
+    const svgColoreado = (o, c) => dataSvg(leerSvg(CTX.dir, deck, o, CTX.tema, c));
+    html = `${kicker}${h2}${centro(grid(fm, ctx, { svgColoreado }) + extra)}`;
   } else if (tipo === 'video') {
     html = `${h2 ? kicker + h2 : ''}${centro(DATOS_FM.video(fm) + extra)}`;
   } else if (tipo === 'dividido') {
@@ -243,7 +256,8 @@ function slide(fm, cuerpo, deck, ctx) {
   }
   const fondoSlide = fm.imagen_fondo ? imagenFondo(fm.imagen_fondo, CTX.dir, deck, CTX.tema, ctx) : '';
   const clases = ['slide', `t-${tipo}`, fm.alinear === 'arriba' ? 'top' : ''].filter(Boolean).join(' ');
-  return `<section class="${clases}">${fondoSlide}${html}</section>`;
+  const yaml = (fm.ver_yaml ?? deck.ver_yaml) ? fuenteYaml(fuente) : '';
+  return `<section class="${clases}">${fondoSlide}${html}${yaml}</section>`;
 }
 
 const plano = (s) => String(s ?? '').replace(/\[([^\]]+)\]\{[^}]*\}/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
@@ -253,11 +267,20 @@ function cargarDeck(dir) {
   if (!fs.existsSync(f)) throw new Error(`no existe ${f}`);
   const deck = YAML.parse(fs.readFileSync(f, 'utf8')) ?? {};
   const sd = path.join(dir, deck.carpeta ?? 'slides');
-  const nombres = deck.diapositivas ?? fs.readdirSync(sd).filter((x) => x.endsWith('.md')).sort();
-  const slides = nombres.map((n) => {
-    const ruta = path.join(sd, n);
-    const { fm, cuerpo } = frontMatter(fs.readFileSync(ruta, 'utf8'));
-    return { n, fm, cuerpo };
+  const entradas = deck.diapositivas ?? fs.readdirSync(sd).filter((x) => /\.(md|ya?ml)$/.test(x)).sort();
+  const slides = entradas.map((e, k) => {
+    // Una diapositiva puede ser un fichero (.md o .yml) o un objeto escrito dentro de deck.yml.
+    if (e && typeof e === 'object') {
+      const { cuerpo = '', ...fm } = e;
+      return { n: `deck.yml diapositivas[${k + 1}]`, fm, cuerpo, fuente: YAML.stringify([e], { lineWidth: 0 }) };
+    }
+    const fuente = fs.readFileSync(path.join(sd, e), 'utf8');
+    if (/\.ya?ml$/.test(e)) {
+      const { cuerpo = '', ...fm } = YAML.parse(fuente) ?? {};
+      return { n: e, fm, cuerpo, fuente };
+    }
+    const { fm, cuerpo } = frontMatter(fuente);
+    return { n: e, fm, cuerpo, fuente };
   });
   return { deck, slides };
 }
@@ -299,7 +322,7 @@ export function construir(dir, salida = path.join(dir, 'dist')) {
   for (const s of slides) {
     for (const e of s.fm.fondo ?? []) if (!conocidas.has(e)) throw new Error(`${s.n}: escena de fondo "${e}" desconocida (${[...conocidas].join(', ')})`);
   }
-  const secciones = slides.map((s) => slide(s.fm, s.cuerpo, deck, s.n));
+  const secciones = slides.map((s) => slide(s.fm, s.cuerpo, deck, s.n, s.fuente));
   const plan = slides.map((s) => [Number(s.fm.minutos ?? deck.minutos_por_defecto ?? 1), plano(s.fm.nombre ?? s.fm.kicker ?? s.fm.titulo ?? s.n)]);
   const guion = slides.map((s, k) => ({ titulo: plan[k][1], minutos: plan[k][0], texto: String(s.fm.notas ?? '').trim() }));
   const cfg = {
@@ -316,7 +339,7 @@ export function construir(dir, salida = path.join(dir, 'dist')) {
     + (fd.desenfoque != null ? `;--fxblur:${Number(fd.desenfoque)}px` : '');
   const vars = `:root{--bg:${tema.fondo};--bg2:${tema.fondo2};--cyan:${tema.acento};--ind:${tema.acento2};--vio:${tema.acento3};--amb:${tema.aviso};--ok:${tema.ok};--bad:${tema.error};--txt:${tema.texto};--mut:${tema.suave};--glow1:${tema.acento}33;--glow2:${tema.acento2}2a${fondoVars}}
 html,body{font-family:"${tema.fuente}","SF Pro Display",system-ui,-apple-system,"Segoe UI",sans-serif}`;
-  let css = leer('style.css') + '\n' + leer('componentes.css') + '\n' + leer('extra.css');
+  let css = leer('style.css') + '\n' + leer('componentes.css') + '\n' + leer('extra.css') + '\n' + leer('grid.css');
   css = recolorear(css, tema) + '\n' + coloresPropios(tema);
   const js = recolorear(leer('runtime.js'), tema);
   const fuentes = tema.fuentes_url ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(tema.fuentes_url)}">` : '';

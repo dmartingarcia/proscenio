@@ -1,0 +1,13 @@
+# Una diapositiva entera en YAML: bloques fijos y pasos que aparecen con cada →
+tipo: grid
+kicker: A tu manera
+titulo: Compón con **bloques**
+columnas: 3
+minutos: 0.5
+notas: |
+  Cada paso añade un grupo de bloques a la rejilla.
+bloques:
+  - { icono: file, color: coral, titulo: Escribes, texto: Un fichero YAML }
+pasos:
+  - - { icono: cpu, color: lila, titulo: Se construye, texto: HTML estático, animacion: zoom }
+  - - { icono: monitor, color: ok, titulo: Presentas, texto: Con consola de presentador, animacion: zoom }

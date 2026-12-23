@@ -1,0 +1,110 @@
+# Example catalog. The whole talk is this one file.
+# Copy any slide into your own deck.yml and change the text.
+# Keys are Spanish: see docs/CONFIGURATION.md.
+titulo: proscenio catalog
+pie: Catalog · press → to advance and see the YAML
+idioma: en
+logo: assets/logo.svg
+favicon: assets/logo.svg
+ver_yaml: true          # the last → of each slide shows how it is written
+
+tema:
+  preset: oceano        # oceano | violeta | atardecer | bosque | grafito
+  colores:              # your own colours, usable by name
+    coral: "#ff7a59"
+    lila: "#b69cff"
+
+fondo:
+  por_defecto: [hexagonos]
+
+fondos:                 # animated scenes made from SVG
+  hexagonos: { motivo: hexagono, color: acento, modo: deriva, cantidad: 10, tamano: [50, 120], opacidad: 0.22 }
+  chispas:   { motivo: estrella, color: aviso, modo: fijo, cantidad: 24, tamano: [14, 36], opacidad: 0.5 }
+  lluvia:    { motivo: gota, color: lila, modo: caer, cantidad: 30, tamano: [18, 42], opacidad: 0.4 }
+  tickets:   { archivo: assets/ticket.svg, color: coral, modo: flotar, cantidad: 9, tamano: [70, 120], opacidad: 0.3 }
+
+diapositivas:
+  - tipo: portada
+    kicker: Catalog
+    titulo: Everything you can **draw with YAML**
+    subtitulo: No HTML, no JavaScript.
+
+  - titulo: A grid of **blocks**
+    kicker: Basics
+    columnas: 3
+    bloques:
+      - { icono: file, titulo: Card, texto: "Icon, title and text" }
+      - { icono: cpu, color: coral, titulo: Coloured, texto: "`color: coral`" }
+      - { icono: chart, color: lila, titulo: With a list, texto: "- one\n- two" }
+
+  - titulo: Steps, **one per click**
+    kicker: Sub-level
+    columnas: 3
+    bloques:
+      - { texto: "Visible from the start. Press **→**.", ancho: 3 }
+    pasos:
+      - - { icono: search, titulo: "Step 1", texto: Data comes in }
+      - - { icono: cpu, color: lila, titulo: "Step 2", texto: It gets processed }
+      - - { icono: check, color: ok, titulo: "Step 3", texto: It leaves reviewed }
+        - { texto: One step can bring several blocks, caja: false }
+
+  - titulo: Sizes and **proportions**
+    kicker: Layout
+    columnas: [2, 1, 1]        # relative widths
+    bloques:
+      - { imagen: assets/captura.svg, alto: 2, pie: "alto: 2" }
+      - { valor: "38 %", etiqueta: animated number, color: aviso, caja: true }
+      - { valor: "12.480", etiqueta: another one, caja: true }
+      - { texto: "Spans two columns with `ancho: 2`", ancho: 2 }
+
+  - titulo: "**Animations**"
+    kicker: "animacion: entrance · mover: loop"
+    columnas: 4
+    fondo: [chispas]
+    bloques:
+      - { icono: zap, color: aviso, titulo: subir, animacion: subir }
+      - { icono: zap, color: coral, titulo: zoom, animacion: zoom }
+      - { icono: zap, color: lila, titulo: izquierda, animacion: izquierda }
+      - { icono: zap, color: ok, titulo: derecha, animacion: derecha }
+      - { motivo: estrella, color: aviso, mover: girar, alto_imagen: 150, pie: girar }
+      - { motivo: gota, color: lila, mover: flotar, alto_imagen: 150, pie: flotar }
+      - { motivo: hoja, color: ok, mover: latir, alto_imagen: 150, pie: latir }
+      - { imagen: assets/ticket.svg, color: coral, mover: flotar, alto_imagen: 150, pie: your SVG }
+
+  - titulo: Bars, flow and **chips**
+    kicker: Any component in the grid
+    columnas: [1, 1]
+    bloques:
+      - tipo: barras
+        items:
+          - { etiqueta: Rules, valor: 0.61 }
+          - { etiqueta: Model, valor: 0.81, destacar: true }
+      - { codigo: "make up DECK=../my-talk" }
+    pasos:
+      - - tipo: flujo
+          ancho: 2
+          items:
+            - { icono: file, titulo: Input }
+            - { icono: cpu, titulo: Suggest, color: lila }
+            - { icono: check, titulo: Review, color: ok }
+      - - tipo: chips
+          ancho: 2
+          items: [YAML, Markdown, { texto: Docker, color: coral }]
+
+  - titulo: A background from **your SVG**
+    kicker: "fondo: [tickets]"
+    fondo: [tickets]
+    bloques:
+      - { tipo: destacado, titulo: Your own particles, texto: "Define the scene in `fondos:` with `motivo` or `archivo`, colour and mode." }
+
+  - titulo: Rain and a **watermark**
+    kicker: "fondo + imagen_fondo"
+    fondo: [lluvia]
+    imagen_fondo: { motivo: topografia, color: acento, opacidad: 0.12 }
+    bloques:
+      - { texto: "`fondo` animates. `imagen_fondo` puts a still SVG or photo on this slide only." }
+
+  - tipo: cierre
+    kicker: The end
+    titulo: Now **yours**
+    subtitulo: "`make nueva DECK=../my-talk`"
